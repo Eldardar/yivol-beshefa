@@ -7,7 +7,8 @@ import { THEME_COOKIE, THEME_SCRIPT, parseThemePreference } from "@/lib/sun-them
 import { Toaster } from "@/components/toaster";
 import { VersionCheck } from "@/components/version-check";
 
-const heebo = Heebo({ subsets: ["hebrew", "latin"], weight: ["400", "500", "600", "700"], variable: "--font-heebo", display: "swap" });
+// Variable font (all weights 100–900): the public site uses 800/900 for headlines.
+const heebo = Heebo({ subsets: ["hebrew", "latin"], variable: "--font-heebo", display: "swap" });
 
 export const metadata: Metadata = {
   title: "יבול בשפע",

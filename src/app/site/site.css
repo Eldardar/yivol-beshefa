@@ -27,7 +27,7 @@
   --s-fg: var(--s-ink);
   --s-fg-muted: var(--s-ink-soft);
 
-  --s-font-display: var(--font-frank), "Frank Ruhl Libre", "David Libre", serif;
+  --s-font-display: var(--font-heebo), "Heebo", "Noto Sans Hebrew", Arial, sans-serif;
   --s-font-body: var(--font-heebo), "Heebo", "Noto Sans Hebrew", Arial, sans-serif;
 
   --s-gutter: clamp(1rem, 4.5vw, 3.5rem);

@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { Frank_Ruhl_Libre } from "next/font/google";
 import { SiteFooter } from "@/components/site/site-footer";
 import { SiteHeader } from "@/components/site/site-header";
 import { siteContent } from "@/content/site";
@@ -7,9 +6,7 @@ import { appLink, siteOrigin, sitePath } from "@/lib/hosts";
 import "./site.css";
 
 // Public website (served on SITE_ORIGIN; see src/proxy.ts). Pages here must never require a login.
-// Display face: Frank Ruhl Libre, a contemporary cut of a classic Hebrew serif, for editorial headlines;
-// body text stays in Heebo (loaded by the root layout).
-const frank = Frank_Ruhl_Libre({ subsets: ["hebrew", "latin"], weight: ["400", "500", "700", "900"], variable: "--font-frank", display: "swap" });
+// Typography: Heebo throughout (loaded by the root layout).
 
 const content = siteContent("he");
 
@@ -31,7 +28,7 @@ export function generateMetadata(): Metadata {
 export default function SiteLayout({ children }: { children: React.ReactNode }) {
   const { ui, nav } = content;
   return (
-    <div className={`s-root ${frank.variable}`}>
+    <div className="s-root">
       <SiteHeader
         brand={ui.brand}
         homeHref={sitePath("/")}

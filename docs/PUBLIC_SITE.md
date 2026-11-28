@@ -31,7 +31,7 @@ Local development: `SITE_ORIGIN=http://localhost:3000`, `APP_ORIGIN=http://app.l
 
 - **Same codebase, two hostnames**: the website will need the platform's data (villages, prices, availability for booking), so it shares the database and services instead of duplicating them behind an API.
 - **No new dependencies**: motion is CSS-only (scroll-driven animations as progressive enhancement, all under `prefers-reduced-motion: no-preference`; content is fully visible without them). Icons reuse `src/components/icons.tsx`.
-- **Typography**: Frank Ruhl Libre (display, editorial Hebrew serif) + Heebo (body, already used by the platform).
+- **Typography**: Heebo throughout (display and body), the same family as the platform.
 - **Photography**: the platform's gallery photos are login-only, so none are reused. Every image is a `Photo` slot; without `src` it renders a labelled placeholder that describes the shot to take. Add real photos to `public/` and set `src`.
 - **Community map**: an abstract north-to-south strip of latitude bands. It draws no borders and places pins only from real `coordinates` (or a `region`).
 - **Technology page** labels each initiative `live` / `pilot` / `concept`. Only what the platform does today (workforce, housing, transport, harvest reporting) is `live`.
