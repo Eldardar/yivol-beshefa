@@ -1,3 +1,5 @@
+import { appOrigin } from "@/lib/hosts";
+
 export type BodyIssue={status:413|415;message:string};
 const noStoreHtmlHeaders={"Cache-Control":"no-store","Content-Type":"text/html; charset=utf-8","X-Content-Type-Options":"nosniff"} as const;
 
@@ -9,13 +11,9 @@ export function htmlPage(title:string,content:string,status:number):Response{
  return new Response(`<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(title)} · יבול בשפע</title></head><body><main><h1>${escapeHtml(title)}</h1>${content}<p><a href="/admin/users">חזרה לרשימת הקוטפים</a></p></main></body></html>`,{status,headers:noStoreHtmlHeaders});
 }
 
+// Every caller builds platform links (redirects, reset and verification emails), so they use the platform's origin.
 function requestOrigin(req:Request):string{
- const configured=process.env.PUBLIC_ORIGIN;
- if(!configured)return new URL(req.url).origin;
- let parsed:URL;
- try{parsed=new URL(configured);}catch{throw new Error("PUBLIC_ORIGIN אינו תקין");}
- if(!["http:","https:"].includes(parsed.protocol)||parsed.username||parsed.password||parsed.pathname!=="/"||parsed.search||parsed.hash)throw new Error("PUBLIC_ORIGIN אינו תקין");
- return parsed.origin;
+ return appOrigin()??new URL(req.url).origin;
 }
 
 export function requestUrl(path:string,req:Request):URL{
@@ -36,9 +34,10 @@ export function trustedClientIp(req:Request):string|undefined{
  return chain?.at(-1);
 }
 
-export function isSameSite(req:Request):boolean{
+// Same check for every endpoint; `alsoAllowed` lists further origins of our own (the public site posts its forms here).
+export function isSameSite(req:Request,alsoAllowed:readonly (string|undefined)[]=[]):boolean{
  if(req.headers.get("sec-fetch-site")==="cross-site")return false;
  const origin=req.headers.get("origin");
  if(!origin)return true;
- try{return new URL(origin).origin===requestUrl("/",req).origin;}catch{return false;}
+ try{const value=new URL(origin).origin;return value===requestUrl("/",req).origin||alsoAllowed.includes(value);}catch{return false;}
 }

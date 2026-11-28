@@ -2,7 +2,7 @@
   "name": "יבול בשפע",
   "short_name": "יבול בשפע",
   "description": "ניהול תפעול חקלאי",
-  "start_url": "/",
+  "start_url": "/?source=pwa",
   "scope": "/",
   "display": "standalone",
   "background_color": "#f7f8f5",

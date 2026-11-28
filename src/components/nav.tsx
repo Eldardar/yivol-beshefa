@@ -4,6 +4,7 @@ import { csrfValue, db } from "@/lib/server";
 import { PickerService } from "@/lib/services/picker";
 import { AvatarService } from "@/lib/services/avatars";
 import { SignupService } from "@/lib/services/signup";
+import { SiteInquiryService } from "@/lib/services/site-inquiries";
 import { UserAvatar } from "./user-avatar";
 import { BrandLockup } from "./brand-logo";
 import { SidebarNavLinks, BottomNavLinks } from "./nav-links";
@@ -80,7 +81,11 @@ export async function AppShell({ user, children }: { user: SessionUser; children
   const avatarVersion = new AvatarService(db()).version(user.id);
   const notificationsHref = user.role === "ADMIN" ? "/admin/notifications" : "/notifications";
   // נקודה על "עובדים" כשיש הרשמות שממתינות לאישור
-  const badges = user.role === "ADMIN" && new SignupService(db()).pendingCount() > 0 ? ["/admin/users"] : [];
+  const badges = user.role === "ADMIN" ? [
+    ...(new SignupService(db()).pendingCount() > 0 ? ["/admin/users"] : []),
+    // ונקודה על "פניות מהאתר" כשיש פניות שעדיין לא טופלו
+    ...(new SiteInquiryService(db()).openCount() > 0 ? ["/admin/inquiries"] : []),
+  ] : [];
   return (
     <div className="app-shell">
       <TopBar user={user} avatarVersion={avatarVersion} csrf={csrf} hasUnread={hasUnread} notificationsHref={notificationsHref} />
