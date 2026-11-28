@@ -68,5 +68,25 @@ export class AuthService{
    this.db.prepare("INSERT INTO audit_events(actor_id,action,entity_type,entity_id) VALUES(?,?,?,?)").run(row.user_id,"PASSWORD_RESET","USER",row.user_id);
   }).immediate();
  }
+ // מעבר דומיין: הדומיין הישן מנפיק אסימון חד-פעמי ל-60 שניות, והדומיין החדש ממיר אותו לסשן חדש עם אותו מועד תפוגה.
+ createHandoff(sessionToken:string|undefined):string|undefined{
+  if(!sessionToken)return undefined;
+  const now=Date.now(),row=this.db.prepare("SELECT s.user_id,s.expires_at FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>? AND (u.active=1 OR u.signup_pending=1)").get(hashToken(sessionToken),new Date(now).toISOString()) as {user_id:number;expires_at:string}|undefined;
+  if(!row)return undefined;
+  const raw=createSessionToken();
+  this.db.transaction(()=>{this.db.prepare("DELETE FROM session_handoffs WHERE expires_at<=?").run(new Date(now).toISOString());this.db.prepare("INSERT INTO session_handoffs(user_id,token_hash,session_expires_at,expires_at) VALUES(?,?,?,?)").run(row.user_id,hashToken(raw),row.expires_at,new Date(now+60_000).toISOString());})();
+  return raw;
+ }
+ redeemHandoff(raw:string|undefined):{token:string;csrf:string;expires:string}|undefined{
+  if(!raw)return undefined;
+  return this.db.transaction(()=>{
+   const now=new Date().toISOString(),row=this.db.prepare("SELECT h.id,h.user_id,h.session_expires_at FROM session_handoffs h JOIN users u ON u.id=h.user_id WHERE h.token_hash=? AND h.expires_at>? AND h.session_expires_at>? AND (u.active=1 OR u.signup_pending=1)").get(hashToken(raw),now,now) as {id:number;user_id:number;session_expires_at:string}|undefined;
+   this.db.prepare("DELETE FROM session_handoffs WHERE token_hash=?").run(hashToken(raw));
+   if(!row)return undefined;
+   const token=createSessionToken(),csrf=createSessionToken();
+   this.db.prepare("INSERT INTO sessions(user_id,token_hash,expires_at,csrf_hash) VALUES(?,?,?,?)").run(row.user_id,hashToken(token),row.session_expires_at,hashToken(csrf));
+   return {token,csrf,expires:row.session_expires_at};
+  }).immediate();
+ }
  logout(token:string):void{if(token)this.db.prepare("DELETE FROM sessions WHERE token_hash=?").run(hashToken(token));}
 }

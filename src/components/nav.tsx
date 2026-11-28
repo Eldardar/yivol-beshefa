@@ -9,6 +9,9 @@ import { UserAvatar } from "./user-avatar";
 import { BrandLockup } from "./brand-logo";
 import { SidebarNavLinks, BottomNavLinks } from "./nav-links";
 import { BellIcon, LogOutIcon } from "./icons";
+import { cookies } from "next/headers";
+import { MOVED_COOKIE, canonicalOrigin } from "@/lib/domain-move";
+import { MovedBanner } from "./moved-banner";
 
 function TopBar({ user, avatarVersion, csrf, hasUnread, notificationsHref }: { user: SessionUser; avatarVersion: string | null; csrf: string; hasUnread: boolean; notificationsHref: string }) {
   return (
@@ -86,13 +89,15 @@ export async function AppShell({ user, children }: { user: SessionUser; children
     // ונקודה על "פניות מהאתר" כשיש פניות שעדיין לא טופלו
     ...(new SiteInquiryService(db()).openCount() > 0 ? ["/admin/inquiries"] : []),
   ] : [];
+  const moved = (await cookies()).has(MOVED_COOKIE);
+  const host = moved ? new URL(canonicalOrigin() ?? "http://localhost").host : "";
   return (
     <div className="app-shell">
       <TopBar user={user} avatarVersion={avatarVersion} csrf={csrf} hasUnread={hasUnread} notificationsHref={notificationsHref} />
       <div className="app-body">
         <Sidebar user={user} avatarVersion={avatarVersion} csrf={csrf} hasUnread={hasUnread} notificationsHref={notificationsHref} badges={badges} />
         <div className="content-area">
-          <main className="shell main">{children}</main>
+          <main className="shell main">{moved && <MovedBanner host={host} showPushLink={user.role !== "ADMIN"} />}{children}</main>
           <footer className="footer">יבול בשפע</footer>
         </div>
       </div>

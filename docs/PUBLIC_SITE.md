@@ -10,7 +10,7 @@ The public website and the operations platform are one Next.js app, served on tw
 ## Routing (`src/proxy.ts`, `src/lib/hosts.ts`)
 
 - The split is **off until both `APP_ORIGIN` and `SITE_ORIGIN` are set**. Until then every hostname serves the platform exactly as before, and the website is only reachable under `/site` (with `noindex`).
-- On the site hostname, paths listed in `SITE_PATHS` are rewritten to `/site/*`. **Any other path is redirected (308) to the platform**, so old links, bookmarks and emails (`/login`, `/reset-password?token=…`, `/api/verify-email?…`) keep working.
+- On the site hostname, paths listed in `SITE_PATHS` are rewritten to `/site/*`. **Any other path moves to the platform** (`src/lib/domain-move.ts`), so old links, bookmarks and emails (`/login`, `/reset-password?token=…`, `/api/verify-email?…`) keep working. A logged-in visitor's page load goes through `/api/handoff/start` → `/api/handoff/finish`: a one-time 60-second token carries the session across, so **nobody has to sign in again**, and a banner asks them to re-add the home-screen icon and push notifications on the new address. Push endpoints, the service worker and `/api/version` keep being served on the old domain; form posts from tabs left open there are answered in place.
 - On the platform hostname, website paths (other than `/`) redirect to the site; `/` stays the platform home.
 - `www.` redirects to the bare domain; `/site/*` is never a public address.
 - `/api/public/*` (the website's form endpoint) is served on both hostnames.

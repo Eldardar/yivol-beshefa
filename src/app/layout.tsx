@@ -5,6 +5,7 @@ import { cookies } from "next/headers";
 import { currentUser } from "@/lib/server";
 import { THEME_COOKIE, THEME_SCRIPT, parseThemePreference } from "@/lib/sun-theme";
 import { Toaster } from "@/components/toaster";
+import { VersionCheck } from "@/components/version-check";
 
 const heebo = Heebo({ subsets: ["hebrew", "latin"], weight: ["400", "500", "600", "700"], variable: "--font-heebo", display: "swap" });
 
@@ -31,6 +32,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       <body>
         {children}
         <Toaster />
+        <VersionCheck />
       </body>
     </html>
   );
