@@ -32,7 +32,6 @@ export default function SiteHome() {
               <Link href={sitePath("/farmers")} className="s-btn s-btn--ghost">{h.hero.secondary}</Link>
             </div>
           </div>
-          <p className="s-scroll-cue s-hero__fade" style={{ marginBlockStart: "2.5rem" }}><span aria-hidden="true" />{h.hero.scroll}</p>
         </div>
       </section>
 
@@ -43,11 +42,12 @@ export default function SiteHome() {
           <h2 id="triad-title" className="s-h2 s-reveal" style={{ marginBlockStart: "1.25rem", maxWidth: "16ch" }}>{h.triad.title}</h2>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 18rem), 1fr))", marginBlockStart: "clamp(2.5rem, 6vw, 5rem)", borderBlockStart: "1px solid var(--s-line)" }}>
             {h.triad.items.map((item, i) => (
-              <div key={item.word} className="s-reveal" style={{ paddingBlock: "2rem", paddingInlineEnd: "2rem", display: "grid", gap: "1rem", alignContent: "start" }}>
+              <Link key={item.word} href={sitePath(item.href)} className="s-triad s-reveal">
                 <span className="s-index">0{i + 1}</span>
-                <p className="s-display" style={{ fontSize: "clamp(3rem, 7vw, 5.5rem)", color: i === 2 ? "var(--s-harvest)" : undefined }}>{item.word}</p>
+                <h3 className="s-display" style={{ fontSize: "clamp(3rem, 7vw, 5.5rem)", color: i === 2 ? "var(--s-harvest)" : undefined }}>{item.word}</h3>
                 <p style={{ color: "var(--s-fg-muted)", maxWidth: "32ch" }}>{item.text}</p>
-              </div>
+                <span className="s-link">{item.cta} <Arrow /></span>
+              </Link>
             ))}
           </div>
         </div>
