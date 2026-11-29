@@ -1,5 +1,6 @@
 import "server-only";
 import type Database from "better-sqlite3";
+import { hoursBetween } from "./hours";
 import type { Picker, FarmOption, PlantationFieldOption, PlantationFieldsByFarm } from "@/components/shift-form";
 import type {
   ShiftRow,
@@ -34,17 +35,6 @@ export type ShiftsPageData = {
   vehicleIdsByShift: VehicleIdsByShift;
   personalGoalUnitsByShift: PersonalGoalUnitsByShift;
 };
-
-function toMinutes(time: string): number {
-  const [h, m] = time.split(":");
-  return Number(h) * 60 + Number(m);
-}
-
-function hoursBetween(startTime: string, endTime: string): number {
-  let minutes = toMinutes(endTime) - toMinutes(startTime);
-  if (minutes < 0) minutes += 24 * 60;
-  return minutes / 60;
-}
 
 const SHIFT_SELECT = `SELECT s.id,s.date,s.start_time,s.end_time,s.status,s.notes,pf.farm_id,s.plantation_field_id,s.leader_id,COALESCE(u.name,'ללא') leader,f.name farm,pf.fruit_type,s.team_leader_details,(SELECT COUNT(*) FROM shift_pickers WHERE shift_id=s.id) picker_count
    FROM shifts s LEFT JOIN users u ON u.id=s.leader_id JOIN plantation_fields pf ON pf.id=s.plantation_field_id JOIN farms f ON f.id=pf.farm_id`;
@@ -321,6 +311,14 @@ export function getBestShiftCountsByWorker(database: Database.Database, today: s
 }
 
 export type FruitRecord = { fruitType: string; userId: number; date: string; earnings: number; quantities: Array<{ unit: Unit; quantity: number }> };
+// A record as shown to workers: what they produced, never what anyone earned.
+export type PublicFruitRecord = Omit<FruitRecord, "earnings"> & { earnings?: number };
+export type PublicFruitTopResults = { fruitType: string; results: PublicFruitRecord[] };
+
+// Drops earnings so other workers' pay never reaches a worker's browser.
+export function withoutEarnings(list: FruitTopResults[]): PublicFruitTopResults[] {
+  return list.map(({ fruitType, results }) => ({ fruitType, results: results.map(r => ({ fruitType: r.fruitType, userId: r.userId, date: r.date, quantities: r.quantities })) }));
+}
 export type FruitTopResults = { fruitType: string; results: FruitRecord[] };
 
 // Per fruit type, the best single-shift worker results (by earnings, like the 👑), one per worker; ties go to the earliest shift.

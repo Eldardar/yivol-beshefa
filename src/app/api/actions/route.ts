@@ -19,6 +19,7 @@ import { farmSchema, plantationFieldSchema, shiftReportSchema, shiftResultSchema
 import { UNITS, type Unit } from "@/lib/units";
 import { requestBodyIssue, requestUrl } from "@/lib/http";
 import { isMapsLink, locationCoordinates, type Coordinates } from "@/lib/geo";
+import { paidHours } from "@/lib/hours";
 
 export const runtime="nodejs";
 const positiveId=z.coerce.number().int().positive();
@@ -177,6 +178,7 @@ export async function POST(req:Request){
       const qtys=form.getAll("qty");const units=form.getAll("unit");
       const entries=qtys.map((qty,i)=>({quantity:z.coerce.number().finite().nonnegative().max(1_000_000).parse(qty),unit:unitSchema.parse(units[i])}));
       const hours=form.get("hoursStart")&&form.get("hoursEnd")?workerHoursSchema.parse({userId:user.id,startTime:form.get("hoursStart"),endTime:form.get("hoursEnd")}):undefined;
+      if(hours)for(const entry of entries)if(entry.unit==="HOURS")entry.quantity=paidHours(hours.startTime,hours.endTime);
       new ShiftService(database).reportOwnQuantities(user.id,shiftId,entries,hours);
     }else if(action==="workerGoalSet"){
       const shiftId=positiveId.parse(form.get("shiftId"));

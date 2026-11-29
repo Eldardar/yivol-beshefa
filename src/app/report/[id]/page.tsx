@@ -3,7 +3,7 @@ import { AppShell } from "@/components/nav";
 import { csrfValue, db, requireUser } from "@/lib/server";
 import { formatHebrewDate, jerusalemInstant } from "@/lib/dates";
 import { UNIT_LABEL, shiftReportUnits, type Unit } from "@/lib/units";
-import { UnitLines } from "@/components/unit-lines";
+import { SelfReportFields } from "@/components/self-report-fields";
 
 export const dynamic = "force-dynamic";
 
@@ -63,22 +63,12 @@ export default async function ReportOwnResults({ params }: { params: Promise<{ i
         <input type="hidden" name="csrf" value={csrf} />
         <input type="hidden" name="shiftId" value={id} />
         <p className="muted">{shift.farm} · {shift.crop} · <span className="muted">שעות מתוכננות:</span> <span dir="ltr" className="ltr-field">{shift.start_time}–{shift.end_time}</span></p>
-        <div className="time-pair">
-          <div className="field"><label htmlFor="report-hours-start">שעת התחלה בפועל</label><input className="input" id="report-hours-start" type="time" name="hoursStart" required defaultValue={hours?.start_time ?? ""} /></div>
-          <div className="field"><label htmlFor="report-hours-end">שעת סיום בפועל</label><input className="input" id="report-hours-end" type="time" name="hoursEnd" required defaultValue={hours?.end_time ?? ""} /></div>
-        </div>
-        <div className="field">
-          <span>תוצאה (הכמות שהושגה בפועל)</span>
-          <UnitLines
-            valueName="qty"
-            unitName="unit"
-            initial={quantities.map(q => ({ value: q.quantity, unit: q.unit }))}
-            addLabel="הוספת שורת דיווח נוספת"
-            valueLabel="כמות"
-            unitLabel="יחידת מידה"
-            units={shiftReportUnits(goalUnits)}
-          />
-        </div>
+        <SelfReportFields
+          initialStart={hours?.start_time ?? ""}
+          initialEnd={hours?.end_time ?? ""}
+          initialQuantities={quantities.map(q => ({ value: q.quantity, unit: q.unit }))}
+          units={shiftReportUnits(goalUnits)}
+        />
         <button className="btn">שמירת הדיווח</button>
       </form>
     </AppShell>

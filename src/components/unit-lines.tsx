@@ -7,15 +7,23 @@ type Line = { key: number; value: number | string; unit: Unit | "" };
 let nextKey = 0;
 const makeLine = (value: number | string = "", unit: Unit | "" = ""): Line => ({ key: nextKey++, value, unit });
 
-export function UnitLines({ valueName, unitName, initial, addLabel, valueLabel, unitLabel, units = REPORT_UNITS }: { valueName: string; unitName: string; initial: Array<{ value: number; unit: Unit }>; addLabel: string; valueLabel?: string; unitLabel?: string; units?: readonly Unit[] }) {
+// autoValues: units whose quantity is computed elsewhere (e.g. paid hours from the shift times) — their quantity field is shown disabled and submitted via a hidden input.
+export function UnitLines({ valueName, unitName, initial, addLabel, valueLabel, unitLabel, units = REPORT_UNITS, autoValues }: { valueName: string; unitName: string; initial: Array<{ value: number; unit: Unit }>; addLabel: string; valueLabel?: string; unitLabel?: string; units?: readonly Unit[]; autoValues?: Partial<Record<Unit, number | null>> }) {
   const [lines, setLines] = useState<Line[]>(() => (initial.length ? initial.map((l) => makeLine(l.value, l.unit)) : [makeLine()]));
 
   return (
     <div className="stack">
       {lines.map((line, i) => (
         <div className="unit-entry" key={line.key}>
-          <input className="input" name={valueName} aria-label={valueLabel} type="number" min="0" step="0.01" required value={line.value}
-            onChange={(e) => setLines(lines.map((l, j) => (j === i ? { ...l, value: e.target.value } : l)))} />
+          {line.unit && autoValues && line.unit in autoValues ? (
+            <>
+              <input type="hidden" name={valueName} value={autoValues[line.unit] ?? ""} />
+              <input className="input" aria-label={valueLabel} type="number" disabled value={autoValues[line.unit] ?? ""} placeholder="מחושב אוטומטית" title="מחושב אוטומטית לפי שעות ההתחלה והסיום" />
+            </>
+          ) : (
+            <input className="input" name={valueName} aria-label={valueLabel} type="number" min="0" step="0.01" required value={line.value}
+              onChange={(e) => setLines(lines.map((l, j) => (j === i ? { ...l, value: e.target.value } : l)))} />
+          )}
           <select className="input" name={unitName} aria-label={unitLabel} required value={line.unit}
             onChange={(e) => setLines(lines.map((l, j) => (j === i ? { ...l, unit: e.target.value as Unit } : l)))}>
             <option value="" disabled>נא לבחור</option>

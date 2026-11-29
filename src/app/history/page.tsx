@@ -5,11 +5,15 @@ import { PERIOD_VIEWS, resolvePeriod, type PeriodQuery } from "@/lib/period";
 import { UNIT_LABEL, type Unit } from "@/lib/units";
 import { PeriodControl, PeriodTabs } from "@/components/period-nav";
 import { WorkerEarningsChart, type EarningsPoint } from "@/components/worker-earnings-chart";
+import { formatMoney } from "@/lib/format";
+import { paidHours } from "@/lib/hours";
 
 export const dynamic = "force-dynamic";
 
 const BASE = "/history";
 const HISTORY_VIEWS = PERIOD_VIEWS.filter(v => v.key !== "custom");
+// עמודות השכר (לשעה וסה״כ למשמרת) מוצגות למשמרות מתאריך זה ואילך
+const EARNINGS_FROM = "2026-12-01";
 
 type HistoryRow = { id: number; date: string; status: string; farm: string; crop: string; start_time: string | null; end_time: string | null };
 
@@ -95,6 +99,25 @@ export default async function History({ searchParams }: { searchParams: Promise<
     for (const l of lines) if (!goalUnits.has(l.unit)) parts.push({ key: `q-${l.unit}`, node: <>{l.quantity} {UNIT_LABEL[l.unit]}</> });
     return parts;
   };
+  const shiftEarningsRows = db()
+    .prepare(
+      `SELECT q.shift_id shift_id, SUM(unit_amount(q.quantity, r.rate_nis, r.tiers)) amount FROM quantities q
+       JOIN shifts s ON s.id=q.shift_id
+       JOIN field_unit_rates r ON r.field_id=s.plantation_field_id AND r.unit=q.unit
+       WHERE q.user_id=? AND s.date>=? GROUP BY q.shift_id`
+    )
+    .all(user.id, EARNINGS_FROM) as Array<{ shift_id: number; amount: number }>;
+  const earningsByShift = new Map(shiftEarningsRows.map(r => [r.shift_id, r.amount]));
+  const showEarnings = rows.some(x => x.date >= EARNINGS_FROM);
+  const shiftEarnings = (x: HistoryRow) => {
+    if (x.date < EARNINGS_FROM) return null;
+    const total = earningsByShift.get(x.id);
+    if (total == null) return null;
+    const hours = x.start_time && x.end_time ? paidHours(x.start_time, x.end_time) : 0;
+    return { total, perHour: hours > 0 ? total / hours : null };
+  };
+  const periodTotal = rows.reduce((sum, x) => sum + (shiftEarnings(x)?.total ?? 0), 0);
+  const totalLabel = period.view === "month" ? "סה״כ החודש" : period.view === "year" ? "סה״כ השנה" : "סה״כ";
   const hoursText = (x: HistoryRow) => (x.start_time && x.end_time ? `${x.start_time}–${x.end_time}` : "—");
 
   return (
@@ -110,10 +133,11 @@ export default async function History({ searchParams }: { searchParams: Promise<
 
       <div className="table-wrap card">
         <table className="table">
-          <thead><tr><th>תאריך</th><th>חקלאי</th><th>כמות</th></tr></thead>
+          <thead><tr><th>תאריך</th><th>חקלאי</th><th>כמות</th>{showEarnings && <><th>לשעה</th><th>סה״כ משמרת</th></>}</tr></thead>
           <tbody>
             {rows.map(x => {
               const parts = quantityParts(x.id);
+              const earnings = showEarnings ? shiftEarnings(x) : null;
               return (
                 <tr key={x.id}>
                   <td>
@@ -125,10 +149,19 @@ export default async function History({ searchParams }: { searchParams: Promise<
                     <span className="cell-sub">{x.crop}</span>
                   </td>
                   <td>{parts.length ? parts.map((p) => <span key={p.key} className={p.className ? `unit-line ${p.className}` : "unit-line"}>{p.node}</span>) : "—"}</td>
+                  {showEarnings && <>
+                    <td>{earnings?.perHour != null ? formatMoney(earnings.perHour) : "—"}</td>
+                    <td>{earnings ? formatMoney(earnings.total) : "—"}</td>
+                  </>}
                 </tr>
               );
             })}
           </tbody>
+          {showEarnings && (
+            <tfoot>
+              <tr><td colSpan={4}>{totalLabel}</td><td>{formatMoney(periodTotal)}</td></tr>
+            </tfoot>
+          )}
         </table>
         {rows.length === 0 && <p className="muted">{period.view === "all" ? "אין היסטוריה להצגה עדיין." : `אין היסטוריה להצגה ב${period.view === "year" ? "שנת " : ""}${period.label}.`}</p>}
       </div>
