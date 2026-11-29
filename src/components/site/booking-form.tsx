@@ -16,6 +16,7 @@ type Status = { state: "idle" | "sending" } | { state: "error"; message: string 
 const ENDPOINT = "/api/public/bookings";
 const money = new Intl.NumberFormat("he-IL", { style: "currency", currency: "ILS", minimumFractionDigits: 0, maximumFractionDigits: 2 });
 const monthTitle = new Intl.DateTimeFormat("he-IL", { month: "long", year: "numeric", timeZone: "UTC" });
+const monthShort = new Intl.DateTimeFormat("he-IL", { month: "short", timeZone: "UTC" });
 const dayTitle = new Intl.DateTimeFormat("he-IL", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
 const shortDate = new Intl.DateTimeFormat("he-IL", { day: "numeric", month: "long", timeZone: "UTC" });
 const asDate = (iso: string) => new Date(`${iso}T12:00:00Z`);
@@ -94,9 +95,14 @@ export function BookingForm({ option, today, fullNights }: { option: BookingOpti
 
   // Calendar cells for the shown month, Sunday-first (the grid itself flows right-to-left).
   const first = firstOfMonth(month);
-  const leading = asDate(first).getUTCDay();
   const days: string[] = [];
   for (let d = first; monthKey(d) === month; d = addDays(d, 1)) days.push(d);
+  // The 1st of a month also names its month, so month boundaries stand out.
+  const dayContent = (date: string) => date.endsWith("-01") ? <>1<small className="s-cal__month">{monthShort.format(asDate(date))}</small></> : Number(date.slice(8, 10));
+  // Neighbouring months' days complete the first and last weeks; they are shown but can't be picked here.
+  const outsideCells = (from: number, to: number, start: string) =>
+    Array.from({ length: to - from }, (_, i) => addDays(start, from + i)).map(date => <span key={date} className={`s-cal__day s-cal__day--outside${date.endsWith("-01") ? " is-first" : ""}`} aria-hidden="true">{dayContent(date)}</span>);
+  const lastDay = days[days.length - 1]!;
 
   const field = (name: "name" | "email" | "phone", label: string, input: (props: { id: string; "aria-invalid"?: boolean; "aria-describedby"?: string }) => React.ReactNode) => (
     <div className="s-field">
@@ -120,19 +126,20 @@ export function BookingForm({ option, today, fullNights }: { option: BookingOpti
             </div>
             <div className="s-cal__grid" role="group" aria-label={monthTitle.format(asDate(first))}>
               {labels.weekdays.map(w => <span key={w} className="s-cal__head" aria-hidden="true">{w}</span>)}
-              {Array.from({ length: leading }, (_, i) => <span key={`pad-${i}`} aria-hidden="true" />)}
+              {outsideCells(-asDate(first).getUTCDay(), 0, first)}
               {days.map(date => {
                 const enabled = choosingCheckOut ? canCheckOut(date) || bookable(date) : bookable(date);
                 const isStart = date === checkIn, isEnd = date === checkOut;
                 const inRange = checkIn && checkOut && date > checkIn && date < checkOut;
-                const cls = ["s-cal__day", isStart && "is-start", isEnd && "is-end", inRange && "is-range", date === today && "is-today"].filter(Boolean).join(" ");
+                const cls = ["s-cal__day", date.endsWith("-01") && "is-first", isStart && "is-start", isEnd && "is-end", inRange && "is-range", date === today && "is-today"].filter(Boolean).join(" ");
                 return (
                   <button key={date} type="button" className={cls} disabled={!enabled} aria-pressed={isStart || isEnd} onClick={() => pick(date)}
                     aria-label={`${dayTitle.format(asDate(date))}${isStart ? ` · ${labels.checkIn}` : ""}${isEnd ? ` · ${labels.checkOut}` : ""}`}>
-                    {Number(date.slice(8, 10))}
+                    {dayContent(date)}
                   </button>
                 );
               })}
+              {outsideCells(1, 7 - asDate(lastDay).getUTCDay(), lastDay)}
             </div>
           </div>
           {errors.dates && <p className="s-field-error" role="alert">{errors.dates}</p>}

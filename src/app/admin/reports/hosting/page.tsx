@@ -55,7 +55,6 @@ export default async function HostingReport({ searchParams }: { searchParams: Pr
   const calendarBookings = [...bookings, ...leavingOnFirst].map(b => ({ ...b, villageKey: keyOf(b) }));
   const days: string[] = [];
   for (let d = range.start; d < range.end; d = addDays(d, 1)) days.push(d);
-  const leading = new Date(`${range.start}T12:00:00Z`).getUTCDay();
   const label = `${HEBREW_MONTHS[month - 1]} ${year}`;
 
   return (
@@ -67,7 +66,7 @@ export default async function HostingReport({ searchParams }: { searchParams: Pr
         {villageKeys.length === 0 ? (
           <section className="card empty-state"><p>עדיין אין אפשרויות לינה שפורסמו לאורחים. אפשר לפרסם אותן בעמוד הכפרים.</p></section>
         ) : (
-          <HostingCalendar label={label} days={days} leading={leading} today={today} villages={villageKeys.map(key => ({ key, name: villages.get(key)! }))} bookings={calendarBookings} />
+          <HostingCalendar label={label} days={days} today={today} villages={villageKeys.map(key => ({ key, name: villages.get(key)! }))} bookings={calendarBookings} />
         )}
       </section>
       {totals.size > 0 && (

@@ -1,7 +1,7 @@
 import { AppShell } from "@/components/nav";
 import { HousingAdminView, type HousingByWorker, type HousingDay, type HousingOverviewDay, type NamedWorker, type WorkerOption } from "@/components/housing-admin-view";
 import { csrfValue, db, requireAdmin } from "@/lib/server";
-import { jerusalemDate, monthRange } from "@/lib/dates";
+import { addIsoDays, jerusalemDate, monthGridDates, monthRange } from "@/lib/dates";
 import { bookableVillages } from "@/lib/housing";
 
 export const dynamic = "force-dynamic";
@@ -20,7 +20,8 @@ export default async function AdminHousing({ searchParams }: { searchParams: Pro
   const year = Number.isInteger(Number(query.y)) && Number(query.y) >= 2000 && Number(query.y) <= 2100 ? Number(query.y) : todayYear;
   const month = Number.isInteger(requestedMonth) && requestedMonth >= 1 && requestedMonth <= 12 ? requestedMonth : todayMonth;
   const range = monthRange(year, month);
-  const daysInMonth = new Date(Date.UTC(year, month, 0)).getUTCDate();
+  // Whole weeks: the neighbouring months' days that share a week with this month are shown and editable too.
+  const gridDates = monthGridDates(range.start.slice(0, 7));
   const label = new Intl.DateTimeFormat("he-IL", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${range.start}T12:00:00Z`));
 
   const rows = database
@@ -30,7 +31,7 @@ export default async function AdminHousing({ searchParams }: { searchParams: Pro
        LEFT JOIN village_sleeping_options o ON o.id=h.sleeping_option_id LEFT JOIN villages v ON v.id=o.village_id
        WHERE u.role='PICKER' AND u.active=1 AND h.date>=? AND h.date<?`
     )
-    .all(range.start, range.end) as Array<{ date: string; user_id: number; status: "IN_VILLAGE" | "MAYBE" | "AWAY"; option_id: number | null; option_name: string | null; village_name: string | null; cost_per_day: number | null; price_override: number | null }>;
+    .all(gridDates[0]!, addIsoDays(gridDates.at(-1)!, 1)) as Array<{ date: string; user_id: number; status: "IN_VILLAGE" | "MAYBE" | "AWAY"; option_id: number | null; option_name: string | null; village_name: string | null; cost_per_day: number | null; price_override: number | null }>;
 
   const statusByDateUser = new Map<string, Map<number, "IN_VILLAGE" | "MAYBE" | "AWAY">>();
   const housingByWorker: HousingByWorker = {};
@@ -43,11 +44,9 @@ export default async function AdminHousing({ searchParams }: { searchParams: Pro
   }
   const villages = bookableVillages(database, month);
 
-  const days: HousingDay[] = Array.from({ length: daysInMonth }, (_, i) => {
-    const day = i + 1;
-    const date = `${range.start.slice(0, 8)}${String(day).padStart(2, "0")}`;
+  const days: HousingDay[] = gridDates.map(date => {
     const weekday = new Date(`${date}T12:00:00Z`).getUTCDay();
-    return { date, day, weekday, isToday: date === today, isPast: date < today };
+    return { date, day: Number(date.slice(8, 10)), weekday, isToday: date === today, isPast: date < today, outside: !date.startsWith(range.start.slice(0, 7)) };
   });
 
   const overview: HousingOverviewDay[] = days.map(d => {
@@ -61,7 +60,7 @@ export default async function AdminHousing({ searchParams }: { searchParams: Pro
       else if (status === "AWAY") workersByStatus.away.push(entry);
       else workersByStatus.noResponse.push(entry);
     }
-    return { date: d.date, day: d.day, weekday: d.weekday, isToday: d.isToday, workersByStatus };
+    return { date: d.date, day: d.day, weekday: d.weekday, isToday: d.isToday, outside: d.outside, workersByStatus };
   });
 
   return (

@@ -1,6 +1,8 @@
 "use client";
 import { useMemo, useState } from "react";
 import { ArrowLeftIcon, ArrowRightIcon } from "./icons";
+import { weekPadding } from "@/lib/dates";
+import { shortMonthName } from "./calendar-outside-days";
 
 const WEEKDAYS = ["א׳", "ב׳", "ג׳", "ד׳", "ה׳", "ו׳", "ש׳"];
 const MONTHS = ["ינואר", "פברואר", "מרץ", "אפריל", "מאי", "יוני", "יולי", "אוגוסט", "ספטמבר", "אוקטובר", "נובמבר", "דצמבר"];
@@ -24,8 +26,11 @@ export function MultiDatePicker({ name, value, onChange, max }: { name: string; 
   const selected = useMemo(() => new Set(value), [value]);
 
   const daysInMonth = new Date(view.year, view.month + 1, 0).getDate();
-  const leading = new Date(view.year, view.month, 1).getDay();
   const monthDates = Array.from({ length: daysInMonth }, (_, i) => iso(view.year, view.month, i + 1));
+  const outside = weekPadding(monthDates[0]!, monthDates[daysInMonth - 1]!);
+  // The 1st of a month also names its month, so month boundaries stand out.
+  const dayContent = (date: string) => date.endsWith("-01") ? <>1<small className="multi-date-month">{shortMonthName(date)}</small></> : Number(date.slice(8, 10));
+  const outsideCells = (dates: string[]) => dates.map(date => <div className={`multi-date-day is-outside${date.endsWith("-01") ? " is-first" : ""}`} key={date} aria-hidden="true">{dayContent(date)}</div>);
   const sorted = [...value].sort();
   const atMax = value.length >= max;
 
@@ -51,8 +56,8 @@ export function MultiDatePicker({ name, value, onChange, max }: { name: string; 
       </div>
       <div className="multi-date-grid" role="grid" aria-label={`בחירת תאריכים ל${MONTHS[view.month]} ${view.year}`} aria-multiselectable="true">
         {WEEKDAYS.map(w => <div className="calendar-head" key={w} role="columnheader">{w}</div>)}
-        {Array.from({ length: leading }, (_, i) => <div key={`pad-${i}`} aria-hidden="true" />)}
-        {monthDates.map((date, i) => {
+        {outsideCells(outside.leading)}
+        {monthDates.map(date => {
           const isSelected = selected.has(date);
           return (
             <button
@@ -62,13 +67,14 @@ export function MultiDatePicker({ name, value, onChange, max }: { name: string; 
               aria-selected={isSelected}
               aria-label={formatDate(date)}
               disabled={!isSelected && atMax}
-              className={`multi-date-day${isSelected ? " is-selected" : ""}${date === today ? " is-today" : ""}${date < today ? " is-past" : ""}`}
+              className={`multi-date-day${date.endsWith("-01") ? " is-first" : ""}${isSelected ? " is-selected" : ""}${date === today ? " is-today" : ""}${date < today ? " is-past" : ""}`}
               onClick={() => toggle(date)}
             >
-              {i + 1}
+              {dayContent(date)}
             </button>
           );
         })}
+        {outsideCells(outside.trailing)}
       </div>
       <div className="multi-date-summary">
         <span className="muted">{value.length ? `נבחרו ${value.length} תאריכים${atMax ? ` (מקסימום ${max})` : ""}` : "לא נבחרו תאריכים — לחצו על ימים בלוח"}</span>

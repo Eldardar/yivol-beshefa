@@ -1,7 +1,7 @@
 import { AppShell } from "@/components/nav";
 import { AvailabilityPicker, type AvailabilityMonth } from "@/components/availability-picker";
 import { csrfValue, db, requireUser } from "@/lib/server";
-import { availabilityWindow, monthEditableDates, shiftMonthKey } from "@/lib/dates";
+import { availabilityWindow, monthGridDates, shiftMonthKey } from "@/lib/dates";
 
 export const dynamic = "force-dynamic";
 
@@ -21,17 +21,13 @@ export default async function Availability({ searchParams }: { searchParams: Pro
 
   const months: AvailabilityMonth[] = [];
   for (let monthKey = firstMonthKey; monthKey <= lastMonthKey; monthKey = shiftMonthKey(monthKey, 1)) {
-    const [year, month] = monthKey.split("-").map(Number) as [number, number];
-    const editableDates = new Set(monthEditableDates(year, month, window));
-    const daysInMonth = new Date(Date.UTC(year, month, 0)).getUTCDate();
     const monthStart = `${monthKey}-01`;
-    const days = Array.from({ length: daysInMonth }, (_, i) => {
-      const day = i + 1;
-      const date = `${monthKey}-${String(day).padStart(2, "0")}`;
+    // Whole weeks: the neighbouring months' days that share a week with this month are real, editable cells too.
+    const days = monthGridDates(monthKey).map(date => {
       const weekday = new Date(`${date}T12:00:00Z`).getUTCDay();
-      const locked = !editableDates.has(date);
+      const locked = date < window.start || date >= window.end;
       const status = (map.get(date) as "AVAILABLE" | "MAYBE" | "UNAVAILABLE" | undefined) ?? null;
-      return { date, day, weekday, status, locked };
+      return { date, day: Number(date.slice(8, 10)), weekday, status, locked, outside: !date.startsWith(monthKey) };
     });
     const label = new Intl.DateTimeFormat("he-IL", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${monthStart}T12:00:00Z`));
     months.push({ key: monthKey, label, days });

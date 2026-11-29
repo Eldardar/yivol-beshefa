@@ -1,4 +1,5 @@
 "use client";
+import { DayNumber } from "./calendar-outside-days";
 import { useState } from "react";
 import { CalendarMonthNav } from "./calendar-month-nav";
 import { formatMoney } from "@/lib/format";
@@ -7,7 +8,8 @@ import { LEGACY_NIGHT_COST } from "@/lib/housing-pricing";
 export type Status = "IN_VILLAGE" | "MAYBE" | "AWAY";
 export type BookedOption = { id: number; name: string; villageName: string; costPerDay: number };
 export type BookableVillage = { id: number; name: string; location: string; description: string; options: { id: number; name: string; description: string; costPerDay: number }[] };
-export type HousingDay = { date: string; day: number; weekday: number; isToday: boolean; locked: boolean; status: Status | null; option: BookedOption | null; priceOverride?: number | null };
+/** `outside`: a neighbouring month's day completing the grid's first or last week; it is editable like any other. */
+export type HousingDay = { date: string; day: number; weekday: number; isToday: boolean; outside?: boolean; locked: boolean; status: Status | null; option: BookedOption | null; priceOverride?: number | null };
 // priceOverride: מחיר שמנהל/ת קבע/ה ללילה הזה במקום מחיר אפשרות הלינה
 export type HousingEntry = { status: Status | null; option: BookedOption | null; priceOverride?: number | null };
 
@@ -99,7 +101,6 @@ export function HousingCalendar({ csrf, year, month, label, days, villages }: { 
   const [error, setError] = useState("");
   const [optionId, setOptionId] = useState<number | null>(() => initialOptionId(days, villages));
   const [villageId, setVillageId] = useState<number | null>(() => villages.find(v => v.options.some(o => o.id === optionId))?.id ?? (villages.length === 1 ? villages[0]!.id : null));
-  const leading = days.length ? days[0]!.weekday : 0;
 
   const selectedVillage = villages.find(v => v.id === villageId) ?? null;
   const selectedOption = selectedVillage?.options.find(o => o.id === optionId) ?? null;
@@ -136,8 +137,10 @@ export function HousingCalendar({ csrf, year, month, label, days, villages }: { 
     apply(date, { status, option: selected });
   }
 
-  const inVillage = days.filter(d => entries[d.date]?.status === "IN_VILLAGE").map(d => entries[d.date]!);
-  const maybe = days.filter(d => entries[d.date]?.status === "MAYBE").map(d => entries[d.date]!);
+  // The cost summary covers the shown month only, not the neighbouring months' days in its first/last week.
+  const monthDays = days.filter(d => !d.outside);
+  const inVillage = monthDays.filter(d => entries[d.date]?.status === "IN_VILLAGE").map(d => entries[d.date]!);
+  const maybe = monthDays.filter(d => entries[d.date]?.status === "MAYBE").map(d => entries[d.date]!);
   const inVillageCost = inVillage.reduce((sum, e) => sum + nightCost(e), 0);
   const maybeCost = maybe.reduce((sum, e) => sum + nightCost(e), 0);
 
@@ -149,7 +152,6 @@ export function HousingCalendar({ csrf, year, month, label, days, villages }: { 
         {error && <p className="alert" role="alert">{error}</p>}
         <div className="calendar calendar--full" role="grid" aria-label={`מגורים ל${label}`}>
           {WEEKDAYS.map(weekday => <div className="calendar-head" key={weekday} role="columnheader">{weekday}</div>)}
-          {Array.from({ length: leading }, (_, i) => <div className="calendar-pad" key={`pad-${i}`} aria-hidden="true" />)}
           {days.map(d => {
             const entry = entries[d.date] ?? { status: null, option: null };
             const status = entry.status;
@@ -157,8 +159,8 @@ export function HousingCalendar({ csrf, year, month, label, days, villages }: { 
             if (d.locked) {
               const lockedClass = status ? ` calendar-day--locked-${STATUS_CSS_KEY[status]}` : " calendar-day--locked";
               return (
-                <div className={`calendar-day calendar-day--past-choice${lockedClass}${d.isToday ? " calendar-day--today" : ""}`} key={d.date} role="gridcell" aria-disabled="true">
-                  <span className="calendar-day-number">{d.day}</span>
+                <div className={`calendar-day calendar-day--past-choice${lockedClass}${d.isToday ? " calendar-day--today" : ""}${d.outside ? " calendar-day--outside" : ""}`} key={d.date} role="gridcell" aria-disabled="true">
+                  <DayNumber date={d.date} />
                   <span className="calendar-day-status-label">{status ? statusLabel(status, nightCost(entry)) : "לא עודכן"}</span>
                   {booking}
                 </div>
@@ -167,8 +169,8 @@ export function HousingCalendar({ csrf, year, month, label, days, villages }: { 
             const statusClass = status ? ` calendar-day--${STATUS_CSS_KEY[status]}` : "";
             const cost = sleepsInVillage(status) ? nightCost(entry) : selected?.costPerDay ?? null;
             return (
-              <div className={`calendar-day${statusClass}${d.isToday ? " calendar-day--today" : ""}${pending[d.date] ? " calendar-day--saving" : ""}`} key={d.date} role="gridcell">
-                <span className="calendar-day-number">{d.day}</span>
+              <div className={`calendar-day${statusClass}${d.isToday ? " calendar-day--today" : ""}${pending[d.date] ? " calendar-day--saving" : ""}${d.outside ? " calendar-day--outside" : ""}`} key={d.date} role="gridcell">
+                <DayNumber date={d.date} />
                 <div className="status-options" role="radiogroup" aria-label={`סידור שינה ל-${d.day} ב${label}`}>
                   {OPTIONS.map(opt => (
                     <button

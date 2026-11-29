@@ -1,8 +1,10 @@
 "use client";
+import { DayNumber } from "./calendar-outside-days";
 import { useState } from "react";
 
 type Status = "AVAILABLE" | "MAYBE" | "UNAVAILABLE";
-export type AvailabilityDay = { date: string; day: number; weekday: number; status: Status | null; locked: boolean };
+/** `outside`: a neighbouring month's day completing the grid's first or last week; it is editable like any other. */
+export type AvailabilityDay = { date: string; day: number; weekday: number; status: Status | null; locked: boolean; outside?: boolean };
 export type AvailabilityMonth = { key: string; label: string; days: AvailabilityDay[] };
 
 const WEEKDAYS = ["ראשון", "שני", "שלישי", "רביעי", "חמישי", "שישי"];
@@ -25,7 +27,8 @@ async function saveDay(csrf: string, date: string, status: Status | null): Promi
 }
 
 export function AvailabilityPicker({ csrf, months }: { csrf: string; months: AvailabilityMonth[] }) {
-  const editableDays = months.flatMap(m => m.days.filter(d => d.weekday !== 6 && !d.locked));
+  // A date can show in two months (end of one, start of the next); both cells share its state.
+  const editableDays = [...new Map(months.flatMap(m => m.days.filter(d => d.weekday !== 6 && !d.locked)).map(d => [d.date, d])).values()];
   const [statuses, setStatuses] = useState<Record<string, Status | null>>(() => Object.fromEntries(editableDays.map(d => [d.date, d.status])));
   const [pending, setPending] = useState<Record<string, boolean>>({});
   const [error, setError] = useState("");
@@ -61,26 +64,24 @@ export function AvailabilityPicker({ csrf, months }: { csrf: string; months: Ava
       {error && <p className="alert" role="alert">{error}</p>}
       {months.map(month => {
         const days = month.days.filter(d => d.weekday !== 6);
-        const leading = days.length ? days[0]!.weekday : 0;
         return (
           <section className="calendar-month" key={month.key}>
             <strong className="calendar-month-label">{month.label}</strong>
             <div className="calendar" role="grid" aria-label={`זמינות ל${month.label}`}>
               {WEEKDAYS.map(weekday => <div className="calendar-head" key={weekday} role="columnheader">{weekday}</div>)}
-              {Array.from({ length: leading }, (_, i) => <div className="calendar-pad" key={`pad-${i}`} aria-hidden="true" />)}
               {days.map(d => {
                 if (d.locked) {
                   return (
-                    <div className="calendar-day calendar-day--locked" key={d.date} role="gridcell" aria-disabled="true">
-                      <span className="calendar-day-number">{d.day}</span>
+                    <div className={`calendar-day calendar-day--locked${d.outside ? " calendar-day--outside" : ""}`} key={d.date} role="gridcell" aria-disabled="true">
+                      <DayNumber date={d.date} />
                     </div>
                   );
                 }
                 const status = statuses[d.date] ?? null;
                 const statusClass = status ? ` calendar-day--${status.toLowerCase()}` : "";
                 return (
-                  <div className={`calendar-day${statusClass}${pending[d.date] ? " calendar-day--saving" : ""}`} key={d.date} role="gridcell">
-                    <span className="calendar-day-number">{d.day}</span>
+                  <div className={`calendar-day${statusClass}${pending[d.date] ? " calendar-day--saving" : ""}${d.outside ? " calendar-day--outside" : ""}`} key={d.date} role="gridcell">
+                    <DayNumber date={d.date} />
                     <div className="status-options" role="radiogroup" aria-label={`זמינות ל-${d.day} ב${month.label}`}>
                       {OPTIONS.map(opt => (
                         <button

@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { Modal } from "./modal";
+import { DayNumber, OutsideDays } from "./calendar-outside-days";
 import { formatHebrewDate } from "@/lib/dates";
 import { formatMoney } from "@/lib/format";
 import { BOOKING_STATUS_LABELS } from "@/lib/guest-bookings";
@@ -18,7 +19,7 @@ export type HostingBooking = GuestBooking & { villageKey: string };
  * Month calendar of guest bookings. Each day shows, per offered village, how many active bookings sleep there
  * that night; clicking a day opens the bookings themselves, plus guests who leave that morning.
  */
-export function HostingCalendar({ label, days, leading, today, villages, bookings }: { label: string; days: string[]; leading: number; today: string; villages: HostingVillage[]; bookings: HostingBooking[] }) {
+export function HostingCalendar({ label, days, today, villages, bookings }: { label: string; days: string[]; today: string; villages: HostingVillage[]; bookings: HostingBooking[] }) {
   const [open, setOpen] = useState<string | null>(null);
   const staying = (date: string) => bookings.filter(b => b.checkIn <= date && b.checkOut > date);
 
@@ -31,7 +32,7 @@ export function HostingCalendar({ label, days, leading, today, villages, booking
             <span className="calendar-head-short" aria-hidden="true">{WEEKDAYS_SHORT[i]}</span>
           </div>
         ))}
-        {Array.from({ length: leading }, (_, i) => <div className="calendar-pad" key={`pad-${i}`} aria-hidden="true" />)}
+        <OutsideDays side="leading" dates={days} />
         {days.map(date => {
           const night = staying(date);
           return (
@@ -44,7 +45,7 @@ export function HostingCalendar({ label, days, leading, today, villages, booking
               onClick={() => setOpen(date)}
               onKeyDown={e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setOpen(date); } }}
             >
-              <span className="calendar-day-number">{Number(date.slice(8, 10))}</span>
+              <DayNumber date={date} />
               <ul className="hosting-day-list">
                 {villages.map(v => {
                   const n = night.filter(b => b.villageKey === v.key).length;
@@ -54,6 +55,7 @@ export function HostingCalendar({ label, days, leading, today, villages, booking
             </div>
           );
         })}
+        <OutsideDays side="trailing" dates={days} />
       </div>
       {open && <DayBookings date={open} villages={villages} staying={staying(open)} leaving={bookings.filter(b => b.checkOut === open)} onClose={() => setOpen(null)} />}
     </>

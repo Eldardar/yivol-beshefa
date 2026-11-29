@@ -8,7 +8,7 @@ import {
   type NamedWorker
 } from "@/components/worker-availability-view";
 import { csrfValue, db, requireAdmin } from "@/lib/server";
-import { adminWorkerAvailabilityWindow, jerusalemDate, monthRange, shiftMonthKey } from "@/lib/dates";
+import { addIsoDays, adminWorkerAvailabilityWindow, jerusalemDate, monthGridDates, monthRange, shiftMonthKey } from "@/lib/dates";
 
 export const dynamic = "force-dynamic";
 
@@ -28,7 +28,7 @@ export default async function ShiftsAvailability({ searchParams }: { searchParam
   const year = Number.isInteger(Number(query.y)) && Number(query.y) >= 2000 && Number(query.y) <= 2100 ? Number(query.y) : todayYear;
   const month = Number.isInteger(requestedMonth) && requestedMonth >= 1 && requestedMonth <= 12 ? requestedMonth : todayMonth;
   const overviewRange = monthRange(year, month);
-  const daysInMonth = new Date(Date.UTC(year, month, 0)).getUTCDate();
+  const overviewDates = monthGridDates(overviewRange.start.slice(0, 7));
   const overviewLabel = new Intl.DateTimeFormat("he-IL", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${overviewRange.start}T12:00:00Z`));
 
   const overviewRows = database
@@ -36,7 +36,7 @@ export default async function ShiftsAvailability({ searchParams }: { searchParam
       `SELECT a.date,a.user_id,a.status FROM availability a JOIN users u ON u.id=a.user_id
        WHERE u.role='PICKER' AND u.active=1 AND a.date>=? AND a.date<?`
     )
-    .all(overviewRange.start, overviewRange.end) as Array<{ date: string; user_id: number; status: "AVAILABLE" | "MAYBE" | "UNAVAILABLE" }>;
+    .all(overviewDates[0]!, addIsoDays(overviewDates.at(-1)!, 1)) as Array<{ date: string; user_id: number; status: "AVAILABLE" | "MAYBE" | "UNAVAILABLE" }>;
   const statusByDateUser = new Map<string, Map<number, "AVAILABLE" | "MAYBE" | "UNAVAILABLE">>();
   for (const row of overviewRows) {
     const byUser = statusByDateUser.get(row.date) ?? new Map();
@@ -44,8 +44,7 @@ export default async function ShiftsAvailability({ searchParams }: { searchParam
     statusByDateUser.set(row.date, byUser);
   }
 
-  const overviewDays: AvailabilityOverviewDay[] = Array.from({ length: daysInMonth }, (_, i) => {
-    const date = `${overviewRange.start.slice(0, 8)}${String(i + 1).padStart(2, "0")}`;
+  const overviewDays: AvailabilityOverviewDay[] = overviewDates.map(date => {
     const weekday = new Date(`${date}T12:00:00Z`).getUTCDay();
     const byUser = statusByDateUser.get(date);
     const workersByStatus = { available: [] as NamedWorker[], maybe: [] as NamedWorker[], unavailable: [] as NamedWorker[], noResponse: [] as NamedWorker[] };
@@ -57,14 +56,17 @@ export default async function ShiftsAvailability({ searchParams }: { searchParam
       else if (status === "UNAVAILABLE") workersByStatus.unavailable.push(entry);
       else workersByStatus.noResponse.push(entry);
     }
-    return { date, day: i + 1, weekday, isToday: date === today, workersByStatus };
+    return { date, day: Number(date.slice(8, 10)), weekday, isToday: date === today, outside: !date.startsWith(overviewRange.start.slice(0, 7)), workersByStatus };
   }).filter(d => d.weekday !== 6);
 
   // Per-worker editing: 1 month back through 2 months ahead, admins fill in on a worker's behalf.
   const window = adminWorkerAvailabilityWindow();
+  // Months' grids spill into the neighbouring weeks, so load those days too.
+  const gridStart = monthGridDates(window.start.slice(0, 7))[0]!;
+  const gridEnd = addIsoDays(monthGridDates(addIsoDays(window.end, -1).slice(0, 7)).at(-1)!, 1);
   const rows = database
     .prepare("SELECT user_id,date,status FROM availability WHERE date>=? AND date<?")
-    .all(window.start, window.end) as Array<{ user_id: number; date: string; status: "AVAILABLE" | "MAYBE" | "UNAVAILABLE" }>;
+    .all(gridStart, gridEnd) as Array<{ user_id: number; date: string; status: "AVAILABLE" | "MAYBE" | "UNAVAILABLE" }>;
 
   const availabilityByWorker: AvailabilityByWorker = {};
   for (const row of rows) (availabilityByWorker[row.user_id] ??= {})[row.date] = row.status;
@@ -76,13 +78,10 @@ export default async function ShiftsAvailability({ searchParams }: { searchParam
 
   const months: AvailabilityMonth[] = [];
   for (let monthKey = firstMonthKey; monthKey <= lastMonthKey; monthKey = shiftMonthKey(monthKey, 1)) {
-    const [mYear, mMonth] = monthKey.split("-").map(Number) as [number, number];
-    const monthDaysInMonth = new Date(Date.UTC(mYear, mMonth, 0)).getUTCDate();
     const monthLabel = new Intl.DateTimeFormat("he-IL", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${monthKey}-01T12:00:00Z`));
-    const monthDays = Array.from({ length: monthDaysInMonth }, (_, i) => {
-      const date = `${monthKey}-${String(i + 1).padStart(2, "0")}`;
+    const monthDays = monthGridDates(monthKey).map(date => {
       const weekday = new Date(`${date}T12:00:00Z`).getUTCDay();
-      return { date, day: i + 1, weekday, isToday: date === today, isPast: date < today };
+      return { date, day: Number(date.slice(8, 10)), weekday, isToday: date === today, isPast: date < today, outside: !date.startsWith(monthKey) };
     });
     months.push({ key: monthKey, label: monthLabel, days: monthDays });
   }

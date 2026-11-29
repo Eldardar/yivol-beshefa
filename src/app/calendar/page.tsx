@@ -4,7 +4,7 @@ import type { UnitRatesByField } from "@/components/shifts-table";
 import { csrfValue, db, requireUser } from "@/lib/server";
 import type { SessionUser } from "@/lib/services/auth";
 import { AdminEventService } from "@/lib/services/admin-events";
-import { jerusalemDate } from "@/lib/dates";
+import { addIsoDays, isoWeekday, jerusalemDate, weekPadding } from "@/lib/dates";
 import { getHolidays } from "@/lib/holidays";
 import type { Unit } from "@/lib/units";
 import { buildUnitPricingByField } from "@/lib/pricing";
@@ -37,25 +37,33 @@ function resolveMonth(query: MonthQuery) {
   const year = Number.isInteger(Number(query.y)) && Number(query.y) >= 2000 && Number(query.y) <= 2100 ? Number(query.y) : todayYear;
   const month = Number.isInteger(requestedMonth) && requestedMonth >= 1 && requestedMonth <= 12 ? requestedMonth : todayMonth;
   const monthStart = `${year}-${String(month).padStart(2, "0")}-01`;
-  const monthEnd = new Date(Date.UTC(year, month, 1)).toISOString().slice(0, 10);
   const daysInMonth = new Date(Date.UTC(year, month, 0)).getUTCDate();
   const label = new Intl.DateTimeFormat("he-IL", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${monthStart}T12:00:00Z`));
-  return { today, year, month, monthStart, monthEnd, daysInMonth, label };
+  // Whole weeks, like Google Calendar: the grid starts on the Sunday on or before the 1st and ends on the last
+  // Saturday, so it spills into the neighbouring months. `gridEnd` is exclusive.
+  const padding = weekPadding(monthStart, addIsoDays(monthStart, daysInMonth - 1));
+  const gridStart = padding.leading[0] ?? monthStart;
+  const gridEnd = addIsoDays(padding.trailing.at(-1) ?? addIsoDays(monthStart, daysInMonth - 1), 1);
+  const gridDates: string[] = [];
+  for (let d = gridStart; d < gridEnd; d = addIsoDays(d, 1)) gridDates.push(d);
+  return { today, year, month, monthStart, gridStart, gridEnd, gridDates, label };
 }
 
-function holidaysByDayOf(year: number, month: number) {
-  const holidaysByDay = new Map<number, { name: string; religion: "jewish" | "christian" | "muslim" }[]>();
-  for (const h of getHolidays(year, month)) {
-    const day = Number(h.date.slice(8, 10));
-    const list = holidaysByDay.get(day);
-    if (list) list.push({ name: h.name, religion: h.religion }); else holidaysByDay.set(day, [{ name: h.name, religion: h.religion }]);
+/** Holidays for every month the grid touches, keyed by ISO date. */
+function holidaysByDateIn(gridDates: string[]) {
+  const holidaysByDate = new Map<string, CalendarDay["holidays"]>();
+  const months = [...new Set(gridDates.map(d => d.slice(0, 7)))];
+  for (const key of months) {
+    for (const h of getHolidays(Number(key.slice(0, 4)), Number(key.slice(5, 7)))) {
+      const list = holidaysByDate.get(h.date);
+      if (list) list.push({ name: h.name, religion: h.religion }); else holidaysByDate.set(h.date, [{ name: h.name, religion: h.religion }]);
+    }
   }
-  return holidaysByDay;
+  return holidaysByDate;
 }
 
-function dayMeta(monthStart: string, day: number, today: string) {
-  const date = `${monthStart.slice(0, 8)}${String(day).padStart(2, "0")}`;
-  return { date, day, weekday: new Date(`${date}T12:00:00Z`).getUTCDay(), isToday: date === today };
+function dayMeta(date: string, monthStart: string, today: string) {
+  return { date, day: Number(date.slice(8, 10)), weekday: isoWeekday(date), isToday: date === today, outside: date.slice(0, 7) !== monthStart.slice(0, 7) };
 }
 
 export default async function CalendarPage({ searchParams }: { searchParams: Promise<MonthQuery> }) {
@@ -67,9 +75,9 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
 
 /** A worker's own published shifts, nights in a village, holidays and the events published to everyone. */
 function WorkerCalendar({ user, csrf, query }: { user: SessionUser; csrf: string; query: MonthQuery }) {
-  const { today, year, month, monthStart, monthEnd, daysInMonth, label } = resolveMonth(query);
+  const { today, year, month, monthStart, gridStart, gridEnd, gridDates, label } = resolveMonth(query);
   const database = db();
-  const shifts = workerShiftsBetween(database, user.id, monthStart, monthEnd);
+  const shifts = workerShiftsBetween(database, user.id, gridStart, gridEnd);
 
   const shiftIds = shifts.map(s => s.id);
   const pickersByShift = new Map<number, CalendarPicker[]>();
@@ -116,16 +124,16 @@ function WorkerCalendar({ user, csrf, query }: { user: SessionUser; csrf: string
   }
 
   const housingByDate = new Map<string, CalendarHousing>(
-    workerVillageNightsBetween(database, user.id, monthStart, monthEnd).map(h => [h.date, { status: h.status, village: h.village, option: h.option }])
+    workerVillageNightsBetween(database, user.id, gridStart, gridEnd).map(h => [h.date, { status: h.status, village: h.village, option: h.option }])
   );
-  const holidaysByDay = holidaysByDayOf(year, month);
-  const events = new AdminEventService(database).visibleBetween(user.id, monthStart, monthEnd).map((e): CalendarEvent => ({
+  const holidaysByDate = holidaysByDateIn(gridDates);
+  const events = new AdminEventService(database).visibleBetween(user.id, gridStart, gridEnd).map((e): CalendarEvent => ({
     id: e.id, name: e.name, startDate: e.start_date, endDate: e.end_date, isPublished: e.is_published === 1, details: e.details, creator: e.creator, isMine: false
   }));
 
-  const days: CalendarDay[] = Array.from({ length: daysInMonth }, (_, i) => {
-    const meta = dayMeta(monthStart, i + 1, today);
-    return { ...meta, shifts: shiftsByDate.get(meta.date) ?? [], birthdays: [], holidays: holidaysByDay.get(meta.day) ?? [], events: events.filter(e => e.startDate <= meta.date && e.endDate >= meta.date), housing: housingByDate.get(meta.date) ?? null };
+  const days: CalendarDay[] = gridDates.map(date => {
+    const meta = dayMeta(date, monthStart, today);
+    return { ...meta, shifts: shiftsByDate.get(meta.date) ?? [], birthdays: [], holidays: holidaysByDate.get(meta.date) ?? [], events: events.filter(e => e.startDate <= meta.date && e.endDate >= meta.date), housing: housingByDate.get(meta.date) ?? null };
   });
 
   return (
@@ -138,7 +146,7 @@ function WorkerCalendar({ user, csrf, query }: { user: SessionUser; csrf: string
 }
 
 function AdminCalendar({ user, csrf, query }: { user: SessionUser; csrf: string; query: MonthQuery }) {
-  const { today, year, month, monthStart, monthEnd, daysInMonth, label } = resolveMonth(query);
+  const { today, year, month, monthStart, gridStart, gridEnd, gridDates, label } = resolveMonth(query);
   const database = db();
   const shifts = database
     .prepare(
@@ -147,7 +155,7 @@ function AdminCalendar({ user, csrf, query }: { user: SessionUser; csrf: string;
        WHERE s.status IN ('PUBLISHED','COMPLETED') AND s.date>=? AND s.date<?
        ORDER BY s.date,s.start_time`
     )
-    .all(monthStart, monthEnd) as ShiftRow[];
+    .all(gridStart, gridEnd) as ShiftRow[];
 
   const shiftIds = shifts.map(s => s.id);
   const pickersByShift = new Map<number, CalendarPicker[]>();
@@ -187,18 +195,17 @@ function AdminCalendar({ user, csrf, query }: { user: SessionUser; csrf: string;
   const rateRows = database.prepare("SELECT field_id,unit,rate_nis,tiers FROM field_unit_rates").all() as Array<{ field_id: number; unit: Unit; rate_nis: number; tiers: string | null }>;
   const unitRatesByField: UnitRatesByField = buildUnitPricingByField(rateRows);
 
-  const monthNumber = String(month).padStart(2, "0");
+  const gridMonths = [...new Set(gridDates.map(d => d.slice(5, 7)))];
   const birthdayRows = database
-    .prepare("SELECT name,substr(date_of_birth,9,2) day FROM users WHERE active=1 AND date_of_birth IS NOT NULL AND substr(date_of_birth,6,2)=?")
-    .all(monthNumber) as { name: string; day: string }[];
-  const birthdaysByDay = new Map<number, string[]>();
+    .prepare(`SELECT name,substr(date_of_birth,6,5) month_day FROM users WHERE active=1 AND date_of_birth IS NOT NULL AND substr(date_of_birth,6,2) IN (${gridMonths.map(() => "?").join(",")})`)
+    .all(...gridMonths) as { name: string; month_day: string }[];
+  const birthdaysByMonthDay = new Map<string, string[]>();
   for (const b of birthdayRows) {
-    const day = Number(b.day);
-    const list = birthdaysByDay.get(day);
-    if (list) list.push(b.name); else birthdaysByDay.set(day, [b.name]);
+    const list = birthdaysByMonthDay.get(b.month_day);
+    if (list) list.push(b.name); else birthdaysByMonthDay.set(b.month_day, [b.name]);
   }
 
-  const holidaysByDay = holidaysByDayOf(year, month);
+  const holidaysByDate = holidaysByDateIn(gridDates);
 
   const shiftsByDate = new Map<string, CalendarShift[]>();
   for (const s of shifts) {
@@ -221,13 +228,13 @@ function AdminCalendar({ user, csrf, query }: { user: SessionUser; csrf: string;
     if (list) list.push(shift); else shiftsByDate.set(s.date, [shift]);
   }
 
-  const events = new AdminEventService(database).visibleBetween(user.id, monthStart, monthEnd).map((e): CalendarEvent => ({
+  const events = new AdminEventService(database).visibleBetween(user.id, gridStart, gridEnd).map((e): CalendarEvent => ({
     id: e.id, name: e.name, startDate: e.start_date, endDate: e.end_date, isPublished: e.is_published === 1, details: e.details, creator: e.creator, isMine: e.created_by === user.id
   }));
 
-  const days: CalendarDay[] = Array.from({ length: daysInMonth }, (_, i) => {
-    const meta = dayMeta(monthStart, i + 1, today);
-    return { ...meta, shifts: shiftsByDate.get(meta.date) ?? [], birthdays: birthdaysByDay.get(meta.day) ?? [], holidays: holidaysByDay.get(meta.day) ?? [], events: events.filter(e => e.startDate <= meta.date && e.endDate >= meta.date) };
+  const days: CalendarDay[] = gridDates.map(date => {
+    const meta = dayMeta(date, monthStart, today);
+    return { ...meta, shifts: shiftsByDate.get(meta.date) ?? [], birthdays: birthdaysByMonthDay.get(meta.date.slice(5)) ?? [], holidays: holidaysByDate.get(meta.date) ?? [], events: events.filter(e => e.startDate <= meta.date && e.endDate >= meta.date) };
   });
 
   return (

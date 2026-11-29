@@ -73,3 +73,20 @@ export function shiftMonthKey(key:string,delta:number):string{
  return `${target.getUTCFullYear()}-${String(target.getUTCMonth()+1).padStart(2,"0")}`;
 }
 export const HEBREW_MONTHS=["ינואר","פברואר","מרץ","אפריל","מאי","יוני","יולי","אוגוסט","ספטמבר","אוקטובר","נובמבר","דצמבר"] as const;
+export function addIsoDays(date:string,days:number):string{const [y,m,d]=date.split("-").map(Number) as [number,number,number];return new Date(Date.UTC(y,m-1,d+days)).toISOString().slice(0,10);}
+export function isoWeekday(date:string):number{return new Date(`${date}T12:00:00Z`).getUTCDay();}
+/** The dates sharing a week with `first` (before it) and `last` (after it), so a month grid shows whole Sunday–Saturday weeks like Google Calendar. `workweek` drops Saturdays for Sunday–Friday grids. */
+export function weekPadding(first:string,last:string,{workweek=false}:{workweek?:boolean}={}):{leading:string[];trailing:string[]}{
+ const leading=Array.from({length:isoWeekday(first)},(_,i)=>addIsoDays(first,i-isoWeekday(first)));
+ const trailing=Array.from({length:6-isoWeekday(last)},(_,i)=>addIsoDays(last,i+1));
+ const keep=(d:string)=>!workweek||isoWeekday(d)!==6;
+ return {leading:leading.filter(keep),trailing:trailing.filter(keep)};
+}
+/** Every date of a month's grid ("YYYY-MM"), padded to whole Sunday–Saturday weeks with the neighbouring months' days. */
+export function monthGridDates(monthKey:string):string[]{
+ const first=`${monthKey}-01`;const [y,m]=monthKey.split("-").map(Number) as [number,number];
+ const last=new Date(Date.UTC(y,m,0)).toISOString().slice(0,10);
+ const {leading,trailing}=weekPadding(first,last);
+ const dates=[...leading];for(let d=first;d<=last;d=addIsoDays(d,1))dates.push(d);
+ return [...dates,...trailing];
+}

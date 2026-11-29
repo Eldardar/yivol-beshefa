@@ -1,4 +1,5 @@
 "use client";
+import { DayNumber } from "./calendar-outside-days";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { WorkerPicker, type WorkerOption } from "./worker-picker";
@@ -10,7 +11,7 @@ import { formatHebrewDate } from "@/lib/dates";
 export type { WorkerOption } from "./worker-picker";
 
 type Status = "AVAILABLE" | "MAYBE" | "UNAVAILABLE";
-export type AvailabilityDay = { date: string; day: number; weekday: number; isToday: boolean; isPast: boolean };
+export type AvailabilityDay = { date: string; day: number; weekday: number; isToday: boolean; isPast: boolean; outside?: boolean };
 export type AvailabilityMonth = { key: string; label: string; days: AvailabilityDay[] };
 export type AvailabilityByWorker = Record<number, Record<string, Status>>;
 export type NamedWorker = { id: number; name: string; avatar_version?: string | null };
@@ -19,6 +20,7 @@ export type AvailabilityOverviewDay = {
   day: number;
   weekday: number;
   isToday: boolean;
+  outside?: boolean;
   workersByStatus: { available: NamedWorker[]; maybe: NamedWorker[]; unavailable: NamedWorker[]; noResponse: NamedWorker[] };
 };
 export type AvailabilityOverview = { year: number; month: number; label: string; days: AvailabilityOverviewDay[] };
@@ -37,7 +39,6 @@ const OVERVIEW_SECTIONS: { key: keyof AvailabilityOverviewDay["workersByStatus"]
 ];
 
 export function AvailabilityOverviewCalendar({ year, month, label, days }: { year: number; month: number; label: string; days: AvailabilityOverviewDay[] }) {
-  const leadingPad = days.length ? days[0]!.weekday : 0;
   const [selected, setSelected] = useState<AvailabilityOverviewDay | null>(null);
 
   return (
@@ -45,11 +46,10 @@ export function AvailabilityOverviewCalendar({ year, month, label, days }: { yea
       <CalendarMonthNav year={year} month={month} basePath="/admin/shifts/availability" />
       <div className="calendar" role="grid" aria-label={`תצוגת זמינות חודשית ל${label}`}>
         {WEEKDAYS.map(weekday => <div className="calendar-head" key={weekday} role="columnheader">{weekday}</div>)}
-        {Array.from({ length: leadingPad }, (_, i) => <div className="calendar-pad" key={`pad-${i}`} aria-hidden="true" />)}
         {days.map(d => (
-          <div className={`calendar-day${d.isToday ? " calendar-day--today" : ""}`} key={d.date} role="gridcell">
+          <div className={`calendar-day${d.isToday ? " calendar-day--today" : ""}${d.outside ? " calendar-day--outside" : ""}`} key={d.date} role="gridcell">
             <button type="button" className="calendar-day-trigger" onClick={() => setSelected(d)} aria-haspopup="dialog">
-              <span className="calendar-day-number">{d.day}</span>
+              <DayNumber date={d.date} />
               <div className="calendar-day-counts">
                 {OVERVIEW_SECTIONS.map(section => (
                   <span className={`count-pill ${section.pillClass}`} key={section.key}>{section.label}: {d.workersByStatus[section.key].length}</span>
@@ -101,7 +101,8 @@ function WorkerAvailabilityCalendar({
   csrf: string;
 }) {
   const router = useRouter();
-  const days = months.flatMap(m => m.days.filter(d => d.weekday !== 6));
+  // A date can show in two months (end of one, start of the next); both cells share its draft.
+  const days = [...new Map(months.flatMap(m => m.days.filter(d => d.weekday !== 6)).map(d => [d.date, d])).values()];
   const [map, setMap] = useState<Record<string, Status | null>>(() => Object.fromEntries(days.map(d => [d.date, initialMap[d.date] ?? null])));
   const [draft, setDraft] = useState<Record<string, Status | null>>(map);
   const [busy, setBusy] = useState(false);
@@ -147,21 +148,19 @@ function WorkerAvailabilityCalendar({
       {error && <p className="alert" role="alert">{error}</p>}
       {months.map(month => {
         const monthDays = month.days.filter(d => d.weekday !== 6);
-        const leadingPad = monthDays.length ? monthDays[0]!.weekday : 0;
         return (
           <section className="calendar-month" key={month.key}>
             <strong className="calendar-month-label">{month.label}</strong>
             <div className="calendar" role="grid" aria-label={`זמינות ${worker.name} ל${month.label}`}>
               {WEEKDAYS.map(weekday => <div className="calendar-head" key={weekday} role="columnheader">{weekday}</div>)}
-              {Array.from({ length: leadingPad }, (_, i) => <div className="calendar-pad" key={`pad-${i}`} aria-hidden="true" />)}
               {monthDays.map(d => {
                 // Past days stay dimmed but remain editable for admins (e.g. backfilling a newly added worker).
                 const status = draft[d.date] ?? null;
                 const statusClass = status ? ` calendar-day--${status.toLowerCase()}` : "";
                 const pastClass = d.isPast ? " calendar-day--past" : "";
                 return (
-                  <div className={`calendar-day${statusClass}${pastClass}${d.isToday ? " calendar-day--today" : ""}`} key={d.date} role="gridcell">
-                    <span className="calendar-day-number">{d.day}</span>
+                  <div className={`calendar-day${statusClass}${pastClass}${d.isToday ? " calendar-day--today" : ""}${d.outside ? " calendar-day--outside" : ""}`} key={d.date} role="gridcell">
+                    <DayNumber date={d.date} />
                     <div className="status-options" role="radiogroup" aria-label={`זמינות ל-${d.day} ב${month.label}`}>
                       {OPTIONS.map(opt => (
                         <button

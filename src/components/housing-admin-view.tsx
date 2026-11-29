@@ -1,4 +1,5 @@
 "use client";
+import { DayNumber } from "./calendar-outside-days";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { WorkerPicker, type WorkerOption } from "./worker-picker";
@@ -17,9 +18,10 @@ export type HousingOverviewDay = {
   day: number;
   weekday: number;
   isToday: boolean;
+  outside?: boolean;
   workersByStatus: { inVillage: NamedWorker[]; maybe: NamedWorker[]; away: NamedWorker[]; noResponse: NamedWorker[] };
 };
-export type HousingDay = { date: string; day: number; weekday: number; isToday: boolean; isPast: boolean };
+export type HousingDay = { date: string; day: number; weekday: number; isToday: boolean; isPast: boolean; outside?: boolean };
 export type HousingByWorker = Record<number, Record<string, HousingEntry>>;
 
 const WEEKDAYS = ["ראשון", "שני", "שלישי", "רביעי", "חמישי", "שישי", "שבת"];
@@ -39,18 +41,16 @@ const OVERVIEW_SECTIONS: { key: keyof HousingOverviewDay["workersByStatus"]; lab
 ];
 
 function HousingOverviewCalendar({ label, days }: { label: string; days: HousingOverviewDay[] }) {
-  const leadingPad = days.length ? days[0]!.weekday : 0;
   const [selected, setSelected] = useState<HousingOverviewDay | null>(null);
 
   return (
     <>
       <div className="calendar calendar--full" role="grid" aria-label={`תצוגת מגורים חודשית ל${label}`}>
         {WEEKDAYS.map(weekday => <div className="calendar-head" key={weekday} role="columnheader">{weekday}</div>)}
-        {Array.from({ length: leadingPad }, (_, i) => <div className="calendar-pad" key={`pad-${i}`} aria-hidden="true" />)}
         {days.map(d => (
-          <div className={`calendar-day${d.isToday ? " calendar-day--today" : ""}`} key={d.date} role="gridcell">
+          <div className={`calendar-day${d.isToday ? " calendar-day--today" : ""}${d.outside ? " calendar-day--outside" : ""}`} key={d.date} role="gridcell">
             <button type="button" className="calendar-day-trigger" onClick={() => setSelected(d)} aria-haspopup="dialog">
-              <span className="calendar-day-number">{d.day}</span>
+              <DayNumber date={d.date} />
               <div className="calendar-day-counts">
                 {OVERVIEW_SECTIONS.map(section => (
                   <span className={`count-pill ${section.pillClass}`} key={section.key}>{section.label}: {d.workersByStatus[section.key].length}</span>
@@ -178,7 +178,6 @@ function NightPriceModal({ worker, date, entry, csrf, onClose, onSaved }: { work
 
 function WorkerHousingCalendar({ worker, label, days, entries: initial, villages, csrf }: { worker: WorkerOption; label: string; days: HousingDay[]; entries: Record<string, HousingEntry>; villages: BookableVillage[]; csrf: string }) {
   const router = useRouter();
-  const leadingPad = days.length ? days[0]!.weekday : 0;
   const [map, setMap] = useState<Record<string, HousingEntry>>(initial);
   const [draft, setDraft] = useState<Record<string, HousingEntry>>(initial);
   const [busy, setBusy] = useState(false);
@@ -245,7 +244,6 @@ function WorkerHousingCalendar({ worker, label, days, entries: initial, villages
       {error && <p className="alert" role="alert">{error}</p>}
       <div className="calendar calendar--full" role="grid" aria-label={`מגורים של ${worker.name} ל${label}`}>
         {WEEKDAYS.map(weekday => <div className="calendar-head" key={weekday} role="columnheader">{weekday}</div>)}
-        {Array.from({ length: leadingPad }, (_, i) => <div className="calendar-pad" key={`pad-${i}`} aria-hidden="true" />)}
         {days.map(d => {
           const entry = draft[d.date] ?? EMPTY;
           const status = entry.status;
@@ -257,8 +255,8 @@ function WorkerHousingCalendar({ worker, label, days, entries: initial, villages
           // The price can only be changed for a saved night in the village with no pending edits.
           const saved = sleepsInVillage(map[d.date]?.status ?? null) && sameEntry(entry, map[d.date] ?? EMPTY);
           return (
-            <div className={`calendar-day${statusClass}${d.isToday ? " calendar-day--today" : ""}`} key={d.date} role="gridcell">
-              <span className="calendar-day-number">{d.day}</span>
+            <div className={`calendar-day${statusClass}${d.isToday ? " calendar-day--today" : ""}${d.outside ? " calendar-day--outside" : ""}`} key={d.date} role="gridcell">
+              <DayNumber date={d.date} />
               <div className="status-options" role="radiogroup" aria-label={`סידור שינה של ${worker.name} ל-${d.day} ב${label}`}>
                 {OPTIONS.map(opt => (
                   <button

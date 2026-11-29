@@ -8,6 +8,7 @@ import { UNIT_LABEL, type Unit } from "@/lib/units";
 import { EyeIcon, MapPinIcon, PencilIcon, TentIcon, TrashIcon, TruckIcon } from "./icons";
 import { Modal } from "./modal";
 import { CalendarMonthNav } from "./calendar-month-nav";
+import { DayNumber } from "./calendar-outside-days";
 import type { UnitRatesByField } from "./shifts-table";
 import { AdminEventForm } from "./admin-event-form";
 
@@ -30,7 +31,8 @@ export type CalendarShift = {
 export type CalendarHoliday = { name: string; religion: "jewish" | "christian" | "muslim" };
 export type CalendarEvent = { id: number; name: string; startDate: string; endDate: string; isPublished: boolean; details: string; creator: string; isMine: boolean };
 export type CalendarHousing = { status: "IN_VILLAGE" | "MAYBE"; village: string | null; option: string | null };
-export type CalendarDay = { date: string; day: number; weekday: number; isToday: boolean; shifts: CalendarShift[]; birthdays: string[]; holidays: CalendarHoliday[]; events: CalendarEvent[]; housing?: CalendarHousing | null };
+/** `outside`: a neighbouring month's day that completes the grid's first or last week (shown muted). */
+export type CalendarDay = { date: string; day: number; weekday: number; isToday: boolean; outside?: boolean; shifts: CalendarShift[]; birthdays: string[]; holidays: CalendarHoliday[]; events: CalendarEvent[]; housing?: CalendarHousing | null };
 
 const WEEKDAYS = ["ראשון", "שני", "שלישי", "רביעי", "חמישי", "שישי", "שבת"];
 const WEEKDAYS_SHORT = ["א׳", "ב׳", "ג׳", "ד׳", "ה׳", "ו׳", "ש׳"];
@@ -108,7 +110,6 @@ export function CalendarView({ year, month, label, days, unitRatesByField, csrf,
   const [selectedEvent, setSelectedEvent] = useState<{ event: CalendarEvent; mode: "view" | "edit" | "delete" } | null>(null);
   // Full text of a chip that is cut off in a narrow cell, shown in a small bubble next to it.
   const [peek, setPeek] = useState<{ key: string; text: string; top: number; left: number } | null>(null);
-  const leading = days.length ? days[0]!.weekday : 0;
 
   useEffect(() => {
     if (!peek) return;
@@ -137,10 +138,9 @@ export function CalendarView({ year, month, label, days, unitRatesByField, csrf,
               <span className="calendar-head-short" aria-hidden="true">{WEEKDAYS_SHORT[i]}</span>
             </div>
           ))}
-          {Array.from({ length: leading }, (_, i) => <div className="calendar-pad" key={`pad-${i}`} aria-hidden="true" />)}
           {days.map(d => (
             <div
-              className={`calendar-day${isAdmin ? " calendar-day--creatable" : ""}${d.isToday ? " calendar-day--today" : ""}`}
+              className={`calendar-day${isAdmin ? " calendar-day--creatable" : ""}${d.isToday ? " calendar-day--today" : ""}${d.outside ? " calendar-day--outside" : ""}`}
               key={d.date}
               role="gridcell"
               aria-current={d.isToday ? "date" : undefined}
@@ -149,7 +149,7 @@ export function CalendarView({ year, month, label, days, unitRatesByField, csrf,
               onClick={isAdmin ? e => { if (!(e.target as Element).closest("button, a")) setCreatingOn(d.date); } : undefined}
               onKeyDown={isAdmin ? e => { if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); setCreatingOn(d.date); } } : undefined}
             >
-              <span className="calendar-day-number">{d.day}</span>
+              <DayNumber date={d.date} />
               {(d.shifts.length > 0 || d.birthdays.length > 0 || d.holidays.length > 0 || d.events.length > 0 || d.housing) && (
                 <div className="calendar-shift-list">
                   {d.holidays.map(holiday => (
