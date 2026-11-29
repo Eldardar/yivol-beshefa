@@ -10,7 +10,7 @@ import { HeroGallery } from "@/components/hero-gallery";
 import { SiteContentService } from "@/lib/services/site-content";
 import { galleryPhotoUrl } from "@/lib/site-content";
 import { FruitRecordsByPeriod } from "@/components/fruit-records-by-period";
-import { getPickedAmountsByFruitType, getTopResultsByFruit } from "@/lib/shifts-data";
+import { getPickedAmountsByFruitType, getTopResultsByFruit, withoutEarnings } from "@/lib/shifts-data";
 import { AdminService } from "@/lib/services/admin";
 import { AdminGoal } from "@/components/admin-goal";
 import { UNITS } from "@/lib/units";
@@ -143,9 +143,10 @@ export default async function Home() {
     .all(workerMonth.start, workerMonth.end, today) as Array<{ fruit_type: string }>).map(r => r.fruit_type));
   const inMonth = (records: { fruitType: string }) => monthFruitTypes.has(records.fruitType);
   // Hour-based results aren't shown to workers as records.
+  // Earnings are stripped here: workers see each other's results, never each other's pay.
   const fruitRecordsByPeriod = {
-    month: getTopResultsByFruit(database, today, workerMonth, 5, ["HOURS"]).filter(inMonth),
-    year: getTopResultsByFruit(database, today, currentJerusalemYear(), 5, ["HOURS"]).filter(inMonth).sort((a, b) => fruitRank(a.fruitType) - fruitRank(b.fruitType))
+    month: withoutEarnings(getTopResultsByFruit(database, today, workerMonth, 5, ["HOURS"]).filter(inMonth)),
+    year: withoutEarnings(getTopResultsByFruit(database, today, currentJerusalemYear(), 5, ["HOURS"]).filter(inMonth).sort((a, b) => fruitRank(a.fruitType) - fruitRank(b.fruitType)))
   };
   const workerNames = database.prepare("SELECT id,name,avatar_version FROM users WHERE role='PICKER'").all() as Array<{ id: number; name: string; avatar_version: string | null }>;
 

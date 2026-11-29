@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { formatHebrewDate } from "@/lib/dates";
 import { UNIT_LABEL } from "@/lib/units";
 import { formatMoney } from "@/lib/format";
-import type { FruitRecord, FruitTopResults } from "@/lib/shifts-data";
+import type { PublicFruitRecord, PublicFruitTopResults } from "@/lib/shifts-data";
 import { UserAvatar } from "./user-avatar";
 
 export type WorkerRef = { id: number; name: string; active?: number | boolean; avatar_version?: string | null };
@@ -18,7 +18,7 @@ export function FruitTopResultsCard({
   controls
 }: {
   fruitType: string;
-  results: FruitRecord[];
+  results: PublicFruitRecord[];
   workersById: Map<number, WorkerRef>;
   rangeLabel: string;
   showEarnings?: boolean;
@@ -57,7 +57,7 @@ export function FruitTopResultsCard({
                       </span>
                     ))}
                   </td>
-                  {showEarnings && <td>{formatMoney(result.earnings)}</td>}
+                  {showEarnings && <td>{result.earnings != null ? formatMoney(result.earnings) : "—"}</td>}
                 </tr>
               );
             })}
@@ -72,7 +72,7 @@ export function FruitTopResultsCard({
 export function FruitTopResultsCards({
   fruitTopResults,
   ...rest
-}: { fruitTopResults: FruitTopResults[] } & Omit<Parameters<typeof FruitTopResultsCard>[0], "fruitType" | "results" | "controls">) {
+}: { fruitTopResults: PublicFruitTopResults[] } & Omit<Parameters<typeof FruitTopResultsCard>[0], "fruitType" | "results" | "controls">) {
   return fruitTopResults.map(({ fruitType, results }) => (
     <FruitTopResultsCard key={fruitType} fruitType={fruitType} results={results} {...rest} />
   ));

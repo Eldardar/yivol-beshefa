@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { FruitTopResultsCard, type WorkerRef } from "./fruit-top-results";
-import type { FruitTopResults } from "@/lib/shifts-data";
+import type { PublicFruitTopResults } from "@/lib/shifts-data";
 import { playRandomFunnySound } from "@/lib/funny-sounds";
 
 type Period = "month" | "year";
@@ -15,7 +15,7 @@ export function FruitRecordsByPeriod({
   byPeriod,
   workers
 }: {
-  byPeriod: Record<Period, FruitTopResults[]>;
+  byPeriod: Record<Period, PublicFruitTopResults[]>;
   workers: WorkerRef[];
 }) {
   const workersById = new Map(workers.map(worker => [worker.id, worker]));
@@ -37,7 +37,7 @@ function FruitCard({
   workersById
 }: {
   fruitType: string;
-  byPeriod: Record<Period, FruitTopResults[]>;
+  byPeriod: Record<Period, PublicFruitTopResults[]>;
   workersById: Map<number, WorkerRef>;
 }) {
   const [period, setPeriod] = useState<Period>("month");
