@@ -15,7 +15,6 @@ export const ui = {
   closeMenu: "סגירת התפריט",
   join: "הצטרפו אלינו",
   contact: "צרו קשר",
-  whatsapp: { number: "972533003944", label: "שלחו לנו הודעה בוואטסאפ" },
   staffLogin: "כניסת צוות",
   photoPlaceholder: "תמונה תתווסף",
   todo: "ממתין לתוכן",

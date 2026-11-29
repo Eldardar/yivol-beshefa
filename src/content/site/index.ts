@@ -4,8 +4,9 @@ import { communities } from "./he/communities";
 import { events, experienceKinds, experiences, initiatives } from "./he/offerings";
 import * as pages from "./he/pages";
 import { forms } from "./he/forms";
+import { whatsapp } from "./he/whatsapp";
 
-const he = { ...common, ...pages, communities, events, experienceKinds, experiences, initiatives, forms, locale: "he" as const, dir: "rtl" as const };
+const he = { ...common, ...pages, communities, events, experienceKinds, experiences, initiatives, forms, whatsapp, locale: "he" as const, dir: "rtl" as const };
 
 export type SiteContent = typeof he;
 

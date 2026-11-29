@@ -357,7 +357,31 @@ fieldset.s-field { border: 0; margin: 0; padding: 0; min-inline-size: 0; }
   .s-whatsapp { transition: transform 0.25s var(--s-ease), box-shadow 0.25s var(--s-ease), background-color 0.25s var(--s-ease); }
   .s-whatsapp:hover { transform: translateY(-3px); box-shadow: 0 10px 26px rgba(20, 38, 25, 0.32), 0 2px 4px rgba(20, 38, 25, 0.2); }
 }
-@media print { .s-whatsapp { display: none; } }
+@media print { .s-whatsapp, .s-wa-dialog { display: none; } }
+
+/* WhatsApp questionnaire: a panel above the button on wide screens, a bottom sheet on phones. */
+.s-wa-dialog { position: fixed; inset: auto; inset-block-end: calc(clamp(1rem, 3vw, 1.75rem) + 4.5rem + env(safe-area-inset-bottom, 0px)); inset-inline-end: clamp(1rem, 3vw, 1.75rem); margin: 0; padding: 0; border: 0; inline-size: min(26rem, calc(100vw - 2rem)); max-block-size: calc(100dvh - 7.5rem); overflow: auto; border-radius: 12px; background: var(--s-cream-light); color: var(--s-ink); box-shadow: 0 24px 60px -12px rgba(20, 38, 25, 0.45), 0 2px 6px rgba(20, 38, 25, 0.18); font-family: var(--s-font-body); }
+.s-wa-dialog::backdrop { background: rgba(20, 38, 25, 0.35); }
+.s-wa-panel { display: grid; gap: 1.25rem; padding: 1.5rem; }
+.s-wa-head { display: flex; gap: 1rem; align-items: flex-start; justify-content: space-between; }
+.s-wa-title { margin: 0; font-family: var(--s-font-display); font-size: 1.375rem; font-weight: 800; line-height: 1.2; }
+.s-wa-intro { margin: 0.4rem 0 0; font-size: 0.9375rem; color: var(--s-ink-soft); line-height: 1.5; }
+.s-wa-close { flex: none; display: grid; place-items: center; inline-size: 2.5rem; block-size: 2.5rem; border-radius: 50%; border: 0; background: transparent; color: var(--s-ink); cursor: pointer; }
+.s-wa-close:hover { background: var(--s-sand); }
+.s-wa-form { gap: 1.1rem; }
+.s-wa-form .s-check span { min-block-size: 2.5rem; padding-inline: 0.95rem; font-size: 0.875rem; }
+.s-wa-form .s-input { min-block-size: 2.75rem; padding: 0.6rem 0.9rem; }
+.s-wa-form textarea.s-wa-note { min-block-size: 4.5rem; }
+.s-wa-actions { display: flex; flex-wrap: wrap; gap: 0.75rem 1.25rem; align-items: center; }
+.s-wa-send { background: #25d366; color: #0b3d20; }
+.s-wa-send:hover { background: #1ebe5b; }
+.s-wa-skip { font-size: 0.9375rem; font-weight: 600; color: var(--s-ink-soft); text-decoration: underline; text-underline-offset: 3px; }
+.s-wa-skip:hover { color: var(--s-ink); }
+@media (max-width: 560px) {
+  .s-wa-dialog { inset-inline: 0; inset-block-end: 0; inline-size: 100%; max-inline-size: 100%; max-block-size: 88dvh; border-radius: 16px 16px 0 0; }
+  .s-wa-panel { padding-block-end: calc(1.5rem + env(safe-area-inset-bottom, 0px)); }
+  .s-wa-send { flex: 1 1 100%; }
+}
 
 /* ---------- Guest stays: option cards (hospitality page) ---------- */
 .s-stays { list-style: none; margin: 0; padding: 0; display: grid; gap: clamp(1.25rem, 3vw, 2rem); }

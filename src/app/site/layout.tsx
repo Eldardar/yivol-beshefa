@@ -28,6 +28,7 @@ export function generateMetadata(): Metadata {
 
 export default function SiteLayout({ children }: { children: React.ReactNode }) {
   const { ui, nav } = content;
+  const pageLabels: Record<string, string> = { "": "דף הבית", contact: ui.contact, join: ui.join, ...Object.fromEntries(nav.map(item => [item.href.slice(1), item.label])) };
   return (
     <div className="s-root">
       <SiteHeader
@@ -41,7 +42,7 @@ export default function SiteLayout({ children }: { children: React.ReactNode }) 
       />
       <main id="content" tabIndex={-1}>{children}</main>
       <SiteFooter content={content} />
-      <WhatsAppButton number={ui.whatsapp.number} label={ui.whatsapp.label} />
+      <WhatsAppButton content={content.whatsapp} pageLabels={pageLabels} communities={content.communities.map(({ slug, name }) => ({ slug, name }))} />
     </div>
   );
 }
