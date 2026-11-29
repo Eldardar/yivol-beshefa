@@ -14,11 +14,8 @@ const p = c.experiencesPage;
 
 export const metadata: Metadata = { title: p.meta.title, description: p.meta.description, alternates: { canonical: "/experiences" } };
 
-// Built to grow: events come from the content model (empty for now), and each event's `registration`
-// state is where event sign-up and accommodation booking will plug in later.
 export default async function ExperiencesPage({ searchParams }: { searchParams: FormSearchParams }) {
   const initial = await formResult(searchParams, "contact");
-  const dateFormat = new Intl.DateTimeFormat("he-IL", { day: "numeric", month: "long", year: "numeric" });
   const money = new Intl.NumberFormat("he-IL", { style: "currency", currency: "ILS", maximumFractionDigits: 0 });
   const stays = new GuestBookingService(db()).publishedOptions();
   return (
@@ -51,41 +48,14 @@ export default async function ExperiencesPage({ searchParams }: { searchParams: 
         </section>
       )}
 
-      <section className="s-section" aria-labelledby="kinds">
-        <div className="s-wrap" style={{ display: "grid", gap: "clamp(2.5rem, 6vw, 4.5rem)" }}>
-          <h2 id="kinds" className="s-h2">{p.kindsTitle}</h2>
-          <ol className="s-offers">
-            {c.experiences.map((experience, i) => (
-              <li key={experience.kind} className="s-reveal">
-                <p className="s-meta"><span className="s-index">{String(i + 1).padStart(2, "0")}</span><span>{c.experienceKinds[experience.kind]}</span></p>
-                <h3 className="s-h3">{experience.title}</h3>
-                <p className="s-body">{experience.description}</p>
-              </li>
-            ))}
-          </ol>
-        </div>
-      </section>
 
-      <section className="s-section s-tone-earth" aria-labelledby="events">
+      <section className="s-section s-tone-earth" aria-labelledby="interest">
         <div className="s-wrap s-split s-split--wide-text" style={{ alignItems: "start" }}>
           <div className="s-split__media" style={{ display: "grid", gap: "1.25rem", alignContent: "start" }}>
-            <h2 id="events" className="s-h2">{p.eventsTitle}</h2>
-            {c.events.length === 0 ? <p className="s-body">{p.eventsEmpty}</p> : (
-              <ul className="s-numbered">
-                {c.events.map(event => (
-                  <li key={event.slug}>
-                    <span className="s-index">{dateFormat.format(new Date(event.date))}</span>
-                    <h3>{event.title}</h3>
-                    <p>{event.description} · <strong>{p.registration[event.registration]}</strong></p>
-                  </li>
-                ))}
-              </ul>
-            )}
-            <p className="s-hint" style={{ color: "var(--s-fg-muted)", fontSize: "0.875rem" }}>{p.bookingNote}</p>
-          </div>
-          <div className="s-split__text" style={{ display: "grid", gap: "1.25rem" }}>
-            <h3 className="s-h3">{p.form.title}</h3>
+            <h2 id="interest" className="s-h2">{p.form.title}</h2>
             <p className="s-body">{p.form.body}</p>
+          </div>
+          <div className="s-split__text">
             <div className="s-tone-cream" style={{ padding: "clamp(1.25rem, 3vw, 2rem)", borderRadius: 6 }}>
               <InquiryForm kind="contact" labels={c.forms} returnPath="/experiences" defaultTopic="guest" initial={initial} />
             </div>

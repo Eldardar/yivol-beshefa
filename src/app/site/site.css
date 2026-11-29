@@ -54,8 +54,8 @@ html:has(.s-root) { background: var(--s-cream-light); }
 /* ---------- Tones: a section sets its palette, children inherit ---------- */
 .s-tone-forest { --s-bg: var(--s-forest); --s-fg: var(--s-cream); --s-fg-muted: rgba(244, 239, 223, 0.76); --s-line: var(--s-line-on-dark); background: var(--s-bg); color: var(--s-fg); }
 .s-tone-deep { --s-bg: var(--s-forest-deep); --s-fg: var(--s-cream); --s-fg-muted: rgba(244, 239, 223, 0.74); --s-line: var(--s-line-on-dark); background: var(--s-bg); color: var(--s-fg); }
-.s-tone-sand { --s-bg: var(--s-sand); background: var(--s-bg); color: var(--s-fg); }
-.s-tone-cream { --s-bg: var(--s-cream); background: var(--s-bg); color: var(--s-fg); }
+.s-tone-sand { --s-bg: var(--s-sand); --s-fg: var(--s-ink); --s-fg-muted: var(--s-ink-soft); --s-line: rgba(25, 26, 20, 0.14); background: var(--s-bg); color: var(--s-fg); }
+.s-tone-cream { --s-bg: var(--s-cream); --s-fg: var(--s-ink); --s-fg-muted: var(--s-ink-soft); --s-line: rgba(25, 26, 20, 0.14); background: var(--s-bg); color: var(--s-fg); }
 .s-tone-earth { --s-bg: var(--s-earth); --s-fg: var(--s-cream); --s-fg-muted: rgba(244, 239, 223, 0.78); --s-line: var(--s-line-on-dark); background: var(--s-bg); color: var(--s-fg); }
 
 /* ---------- Layout ---------- */
@@ -206,12 +206,6 @@ html:has(.s-root) { background: var(--s-cream-light); }
 }
 
 /* Numbered editorial list (values, services) */
-/* Text-only offer grid (hospitality page): a rule above each item, 1 → 2 → 3 columns */
-.s-offers { list-style: none; margin: 0; padding: 0; display: grid; gap: clamp(2rem, 4vw, 3rem) clamp(1.5rem, 3vw, 2.5rem); }
-@media (min-width: 700px) { .s-offers { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (min-width: 1100px) { .s-offers { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-.s-offers > li { display: grid; gap: 0.85rem; align-content: start; padding-block-start: 1.5rem; border-block-start: 1px solid var(--s-line); }
-.s-offers .s-body { color: var(--s-fg-muted); }
 .s-numbered { list-style: none; margin: 0; padding: 0; border-block-start: 1px solid var(--s-line); }
 .s-numbered > li { display: grid; gap: 0.75rem 2rem; padding-block: clamp(1.5rem, 3.5vw, 2.5rem); border-block-end: 1px solid var(--s-line); }
 @media (min-width: 800px) { .s-numbered > li { grid-template-columns: 5rem minmax(0, 1fr) minmax(0, 1.3fr); align-items: baseline; } }
