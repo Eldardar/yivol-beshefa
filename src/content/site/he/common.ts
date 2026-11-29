@@ -2,10 +2,10 @@ import type { NavItem, Region } from "../types";
 
 export const nav: NavItem[] = [
   { href: "/story", label: "הסיפור שלנו" },
-  { href: "/communities", label: "קהילות הקוטפים" },
+  { href: "/communities", label: "קהילות עובדי האדמה" },
   { href: "/farmers", label: "לחקלאים" },
   { href: "/technology", label: "טכנולוגיה וחדשנות" },
-  { href: "/experiences", label: "חוויות ותרבות" },
+  { href: "/experiences", label: "אירוח קהילתי" },
 ];
 
 export const ui = {
@@ -19,7 +19,6 @@ export const ui = {
   staffLogin: "כניסת צוות",
   photoPlaceholder: "תמונה תתווסף",
   todo: "ממתין לתוכן",
-  footerStatement: "חוזרים לאדמה, מסתכלים קדימה.",
   footerColumns: { explore: "האתר", join: "להצטרף", talk: "לדבר איתנו" },
   footerNote: "כל הזכויות שמורות ליבול בשפע",
   statuses: { live: "פועל היום", pilot: "בניסוי בשטח", concept: "כיוון לעתיד" },

@@ -8,7 +8,6 @@ export function SiteFooter({ content }: { content: SiteContent }) {
   return (
     <footer className="s-footer s-tone-deep">
       <div className="s-wrap">
-        <p className="s-footer__big">{ui.footerStatement}</p>
         <div className="s-footer__cols">
           <div>
             <h2>{ui.footerColumns.explore}</h2>

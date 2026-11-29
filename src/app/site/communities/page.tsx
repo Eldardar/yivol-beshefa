@@ -15,7 +15,7 @@ export const metadata: Metadata = { title: p.meta.title, description: p.meta.des
 export default function CommunitiesPage() {
   return (
     <>
-      <PageHead eyebrow={p.eyebrow} title={p.title} lede={p.lede} photo={{ alt: "קהילת קוטפים בשטח", brief: "צוות הקהילה בשטח בתחילת יום עבודה, צילום רחב עם הנוף", tone: "forest" }} />
+      <PageHead eyebrow={p.eyebrow} title={p.title} lede={p.lede} photo={{ alt: "קהילת עובדי אדמה בשטח", brief: "צוות הקהילה בשטח בתחילת יום עבודה, צילום רחב עם הנוף", tone: "forest" }} />
 
       <section className="s-section s-section--tight" aria-labelledby="inside">
         <div className="s-wrap">
