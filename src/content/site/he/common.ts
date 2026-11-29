@@ -6,7 +6,6 @@ export const nav: NavItem[] = [
   { href: "/farmers", label: "לחקלאים" },
   { href: "/technology", label: "טכנולוגיה וחדשנות" },
   { href: "/experiences", label: "חוויות ותרבות" },
-  { href: "/field-journal", label: "יומן מהשטח" },
 ];
 
 export const ui = {
@@ -16,8 +15,8 @@ export const ui = {
   closeMenu: "סגירת התפריט",
   join: "הצטרפו אלינו",
   contact: "צרו קשר",
+  whatsapp: { number: "972533003944", label: "שלחו לנו הודעה בוואטסאפ" },
   staffLogin: "כניסת צוות",
-  readMore: "לקריאה",
   photoPlaceholder: "תמונה תתווסף",
   todo: "ממתין לתוכן",
   footerStatement: "חוזרים לאדמה, מסתכלים קדימה.",

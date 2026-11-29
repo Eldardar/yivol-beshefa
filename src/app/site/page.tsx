@@ -10,11 +10,9 @@ const c = siteContent("he");
 
 export const metadata: Metadata = { title: { absolute: c.home.meta.title }, description: c.home.meta.description, alternates: { canonical: "/" } };
 
-// The homepage is one narrative: the land → the disconnect → the alternative → the people → the invitation.
+// The homepage is one narrative: the land → people · land · technology → the disconnect → the alternative → the people → the invitation.
 export default function SiteHome() {
   const h = c.home;
-  const lead = c.journal.find(entry => !entry.placeholder);
-  const more = c.journal.filter(entry => entry !== lead).slice(0, 2);
 
   return (
     <>
@@ -38,7 +36,24 @@ export default function SiteHome() {
         </div>
       </section>
 
-      {/* 2. The disconnect */}
+      {/* 2. People · land · technology */}
+      <section className="s-section s-tone-forest" aria-labelledby="triad-title">
+        <div className="s-wrap">
+          <p className="s-eyebrow">{h.triad.eyebrow}</p>
+          <h2 id="triad-title" className="s-h2 s-reveal" style={{ marginBlockStart: "1.25rem", maxWidth: "16ch" }}>{h.triad.title}</h2>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 18rem), 1fr))", marginBlockStart: "clamp(2.5rem, 6vw, 5rem)", borderBlockStart: "1px solid var(--s-line)" }}>
+            {h.triad.items.map((item, i) => (
+              <div key={item.word} className="s-reveal" style={{ paddingBlock: "2rem", paddingInlineEnd: "2rem", display: "grid", gap: "1rem", alignContent: "start" }}>
+                <span className="s-index">0{i + 1}</span>
+                <p className="s-display" style={{ fontSize: "clamp(3rem, 7vw, 5.5rem)", color: i === 2 ? "var(--s-harvest)" : undefined }}>{item.word}</p>
+                <p style={{ color: "var(--s-fg-muted)", maxWidth: "32ch" }}>{item.text}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* 3. The disconnect */}
       <section className="s-section" aria-labelledby="disconnect-title">
         <div className="s-wrap s-grid">
           <p className="s-eyebrow" style={{ gridColumn: "1 / -1" }}>{h.disconnect.eyebrow}</p>
@@ -54,7 +69,7 @@ export default function SiteHome() {
         </div>
       </section>
 
-      {/* 3. Communities */}
+      {/* 4. Communities */}
       <section className="s-section s-tone-cream" aria-labelledby="communities-title" style={{ paddingBlockStart: 0 }}>
         <div style={{ "--s-wave-color": "var(--s-cream-light)", background: "var(--s-cream)" } as React.CSSProperties}><Wave flip /></div>
         <div className="s-wrap s-split" style={{ marginBlockStart: "clamp(1rem, 4vw, 3rem)" }}>
@@ -67,23 +82,6 @@ export default function SiteHome() {
             <p className="s-body">{h.communities.body}</p>
             <ul className="s-chips">{h.communities.points.map(point => <li key={point} className="s-chip">{point}</li>)}</ul>
             <Link href={sitePath("/communities")} className="s-link">{h.communities.link} <Arrow /></Link>
-          </div>
-        </div>
-      </section>
-
-      {/* 4. People · land · technology */}
-      <section className="s-section s-tone-forest" aria-labelledby="triad-title">
-        <div className="s-wrap">
-          <p className="s-eyebrow">{h.triad.eyebrow}</p>
-          <h2 id="triad-title" className="s-h2 s-reveal" style={{ marginBlockStart: "1.25rem", maxWidth: "16ch" }}>{h.triad.title}</h2>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 18rem), 1fr))", marginBlockStart: "clamp(2.5rem, 6vw, 5rem)", borderBlockStart: "1px solid var(--s-line)" }}>
-            {h.triad.items.map((item, i) => (
-              <div key={item.word} className="s-reveal" style={{ paddingBlock: "2rem", paddingInlineEnd: "2rem", display: "grid", gap: "1rem", alignContent: "start" }}>
-                <span className="s-index">0{i + 1}</span>
-                <p className="s-display" style={{ fontSize: "clamp(3rem, 7vw, 5.5rem)", color: i === 2 ? "var(--s-harvest)" : undefined }}>{item.word}</p>
-                <p style={{ color: "var(--s-fg-muted)", maxWidth: "32ch" }}>{item.text}</p>
-              </div>
-            ))}
           </div>
         </div>
       </section>
@@ -126,47 +124,7 @@ export default function SiteHome() {
         </div>
       </section>
 
-      {/* 7. From the field */}
-      <section className="s-section" aria-labelledby="field-title">
-        <div className="s-wrap">
-          <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "end", gap: "1.5rem", marginBlockEnd: "clamp(2rem, 5vw, 3.5rem)" }}>
-            <div style={{ display: "grid", gap: "1.25rem" }}>
-              <p className="s-eyebrow">{h.field.eyebrow}</p>
-              <h2 id="field-title" className="s-h2">{h.field.title}</h2>
-            </div>
-            <Link href={sitePath("/field-journal")} className="s-link">{h.field.link} <Arrow /></Link>
-          </div>
-          <div className="s-grid" style={{ rowGap: "clamp(2rem, 5vw, 3rem)" }}>
-            {lead && (
-              <Link href={sitePath(`/field-journal/${lead.slug}`)} className="s-cardlink s-reveal" style={{ gridColumn: "1 / -1" }}>
-                <div className="s-journal-lead">
-                  <SitePhoto photo={lead.cover} ratio="16 / 10" sizes="(min-width: 960px) 58vw, 100vw" />
-                  <div style={{ display: "grid", gap: "1rem" }}>
-                    <p className="s-meta"><span>{c.journalCategories[lead.category]}</span>{lead.readingMinutes && <span>{c.journalPage.minutes(lead.readingMinutes)}</span>}</p>
-                    <h3 className="s-h2">{lead.title}</h3>
-                    <p className="s-body">{lead.dek}</p>
-                    <span className="s-link">{c.ui.readMore} <Arrow /></span>
-                  </div>
-                </div>
-              </Link>
-            )}
-            {more.map(entry => (
-              <Link key={entry.slug} href={sitePath(`/field-journal/${entry.slug}`)} className="s-cardlink s-reveal" style={{ gridColumn: "span 12" }}>
-                <div style={{ display: "grid", gap: "1.25rem", gridTemplateColumns: "minmax(0, 1fr) minmax(0, 2fr)", alignItems: "center" }}>
-                  <SitePhoto photo={entry.cover} ratio="1 / 1" sizes="30vw" compact />
-                  <div style={{ display: "grid", gap: "0.6rem" }}>
-                    <p className="s-meta"><span>{c.journalCategories[entry.category]}</span>{entry.placeholder && <span className="s-todo">{c.journalPage.draft}</span>}</p>
-                    <h3 className="s-h3">{entry.title}</h3>
-                    <p className="s-body" style={{ fontSize: "1rem" }}>{entry.dek}</p>
-                  </div>
-                </div>
-              </Link>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* 8. Experiences */}
+      {/* 7. Experiences */}
       <section className="s-section s-tone-earth" aria-labelledby="exp-title">
         <div className="s-wrap s-split s-split--flip">
           <div className="s-split__media s-unveil">
@@ -186,7 +144,7 @@ export default function SiteHome() {
         </div>
       </section>
 
-      {/* 9. Audience paths */}
+      {/* 8. Audience paths */}
       <section className="s-section" aria-labelledby="paths-title">
         <div className="s-wrap">
           <p className="s-eyebrow">{h.paths.eyebrow}</p>
@@ -203,7 +161,7 @@ export default function SiteHome() {
         </div>
       </section>
 
-      {/* 10. Invitation */}
+      {/* 9. Invitation */}
       <section className="s-section s-tone-forest" aria-labelledby="closing-title" style={{ textAlign: "center" }}>
         <div className="s-wrap" style={{ display: "grid", justifyItems: "center", gap: "2.5rem" }}>
           <h2 id="closing-title" className="s-quote s-reveal" style={{ maxWidth: "22ch" }}>{h.closing.line}</h2>

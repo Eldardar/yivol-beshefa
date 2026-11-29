@@ -8,7 +8,7 @@ export type HostKind = "app" | "site";
  * Public-site pages, as visitors see them. They live under src/app/site/ and are reached by rewrite.
  * Each must not collide with a platform route (src/app/*), or the platform domain would send it to the site.
  */
-export const SITE_PATHS = ["/", "/story", "/communities", "/farmers", "/technology", "/experiences", "/field-journal", "/join", "/contact"] as const;
+export const SITE_PATHS = ["/", "/story", "/communities", "/farmers", "/technology", "/experiences", "/join", "/contact"] as const;
 /** Paths served as-is on both hostnames (the public site's form endpoint). */
 const SHARED_PREFIXES = ["/api/public/"] as const;
 

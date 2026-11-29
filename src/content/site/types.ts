@@ -40,28 +40,6 @@ export type Community = {
   photos: Photo[];
 };
 
-export type JournalCategory = "community" | "agriculture" | "farmers" | "season" | "food" | "technology" | "experiences";
-
-export type ArticleBlock =
-  | { type: "p"; text: string }
-  | { type: "h2"; text: string }
-  | { type: "quote"; text: string; cite?: string }
-  | { type: "photo"; photo: Photo; caption?: string };
-
-export type JournalEntry = {
-  slug: string;
-  title: string;
-  dek: string;
-  category: JournalCategory;
-  /** ISO date; omitted for drafts. */
-  date?: string;
-  author?: string;
-  readingMinutes?: number;
-  cover: Photo;
-  body: ArticleBlock[];
-  placeholder: boolean;
-};
-
 export type ExperienceKind = "hospitality" | "agri" | "gathering" | "music" | "workshop" | "celebration" | "retreat";
 
 export type Experience = { kind: ExperienceKind; title: string; description: string; photo: Photo };

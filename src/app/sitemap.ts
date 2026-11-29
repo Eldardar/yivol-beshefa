@@ -12,7 +12,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
   const paths = [
     ...SITE_PATHS,
     ...c.communities.filter(x => !x.placeholder).map(x => `/communities/${x.slug}`),
-    ...c.journal.filter(x => !x.placeholder).map(x => `/field-journal/${x.slug}`),
   ];
   return paths.map(path => ({ url: new URL(path, split.site).toString(), changeFrequency: path === "/" ? "weekly" : "monthly", priority: path === "/" ? 1 : 0.7 }));
 }

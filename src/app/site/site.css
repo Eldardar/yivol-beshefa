@@ -272,12 +272,6 @@ html:has(.s-root) { background: var(--s-cream-light); }
 .s-map__list button[aria-pressed="true"] { color: var(--s-harvest); }
 .s-map__list button span { font-family: var(--s-font-body); font-size: 0.875rem; font-weight: 500; color: var(--s-fg-muted); }
 
-/* ---------- Journal (editorial) ---------- */
-.s-journal-lead { display: grid; gap: clamp(1.5rem, 4vw, 3rem); }
-@media (min-width: 960px) { .s-journal-lead { grid-template-columns: 1.4fr 1fr; align-items: end; } }
-.s-journal-grid { display: grid; gap: clamp(2rem, 4vw, 3.5rem) clamp(1.5rem, 3vw, 2.5rem); }
-@media (min-width: 700px) { .s-journal-grid { grid-template-columns: repeat(2, 1fr); } }
-@media (min-width: 1100px) { .s-journal-grid { grid-template-columns: repeat(3, 1fr); } .s-journal-grid > :nth-child(3n + 2) { margin-block-start: 4rem; } }
 .s-meta { display: flex; flex-wrap: wrap; gap: 0.35rem 1rem; font-size: 0.8125rem; font-weight: 600; color: var(--s-fg-muted); }
 .s-article { max-width: 44rem; margin-inline: auto; }
 .s-article p { font-size: 1.1875rem; line-height: 1.85; margin-block: 1.4em; color: var(--s-fg); }
@@ -343,3 +337,14 @@ fieldset.s-field { border: 0; margin: 0; padding: 0; min-inline-size: 0; }
     .s-parallax .s-photo__media, .s-parallax .s-photo__placeholder { animation: s-drift linear both; animation-timeline: view(); animation-range: cover; }
   }
 }
+
+/* ---------- Floating WhatsApp button (every page) ---------- */
+/* inset-inline-end: bottom-left in Hebrew, bottom-right in a future LTR edition. Below the mobile menu (z 60). */
+.s-whatsapp { position: fixed; inset-block-end: calc(clamp(1rem, 3vw, 1.75rem) + env(safe-area-inset-bottom, 0px)); inset-inline-end: calc(clamp(1rem, 3vw, 1.75rem) + env(safe-area-inset-left, 0px)); z-index: 55; display: grid; place-items: center; inline-size: 3.5rem; block-size: 3.5rem; border-radius: 50%; background: #25d366; color: #fff; box-shadow: 0 6px 20px rgba(20, 38, 25, 0.28), 0 1px 3px rgba(20, 38, 25, 0.2); }
+.s-whatsapp:hover { background: #1ebe5b; }
+.s-root .s-whatsapp:focus-visible { outline-offset: 4px; border-radius: 50%; }
+@media (prefers-reduced-motion: no-preference) {
+  .s-whatsapp { transition: transform 0.25s var(--s-ease), box-shadow 0.25s var(--s-ease), background-color 0.25s var(--s-ease); }
+  .s-whatsapp:hover { transform: translateY(-3px); box-shadow: 0 10px 26px rgba(20, 38, 25, 0.32), 0 2px 4px rgba(20, 38, 25, 0.2); }
+}
+@media print { .s-whatsapp { display: none; } }

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { SiteFooter } from "@/components/site/site-footer";
 import { SiteHeader } from "@/components/site/site-header";
+import { WhatsAppButton } from "@/components/site/whatsapp-button";
 import { siteContent } from "@/content/site";
 import { appLink, siteOrigin, sitePath } from "@/lib/hosts";
 import "./site.css";
@@ -40,6 +41,7 @@ export default function SiteLayout({ children }: { children: React.ReactNode }) 
       />
       <main id="content" tabIndex={-1}>{children}</main>
       <SiteFooter content={content} />
+      <WhatsAppButton number={ui.whatsapp.number} label={ui.whatsapp.label} />
     </div>
   );
 }
