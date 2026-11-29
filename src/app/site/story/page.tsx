@@ -81,7 +81,7 @@ export default function StoryPage() {
           <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 15rem), 1fr))", gap: "0" }}>
             {s.principles.items.map(item => <li key={item} style={{ paddingBlock: "1.1rem", borderBlockEnd: "1px solid var(--s-line)", fontFamily: "var(--s-font-display)", fontSize: "1.375rem", fontWeight: 500 }}>{item}</li>)}
           </ul>
-          <Link href={sitePath("/join")} className="s-btn s-btn--primary" style={{ justifySelf: "start" }}>{c.ui.join} <Arrow /></Link>
+          <Link href={sitePath("/join")} className="s-btn s-btn--primary" style={{ justifySelf: "start" }} data-wa-topic="work">{c.ui.join} <Arrow /></Link>
         </div>
       </section>
     </>

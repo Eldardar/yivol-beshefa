@@ -28,7 +28,6 @@ export default function SiteHome() {
           <div className="s-hero__meta s-hero__fade">
             <p className="s-lede" style={{ maxWidth: "34ch", color: "rgba(244,239,223,0.86)" }}>{h.hero.lede}</p>
             <div style={{ display: "flex", flexWrap: "wrap", gap: "0.75rem" }}>
-              <Link href={sitePath("/join")} className="s-btn s-btn--primary">{h.hero.primary} <Arrow /></Link>
               <Link href={sitePath("/farmers")} className="s-btn s-btn--ghost">{h.hero.secondary}</Link>
             </div>
           </div>

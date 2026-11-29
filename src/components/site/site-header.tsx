@@ -68,7 +68,7 @@ export function SiteHeader({ brand, homeHref, nav, join, contact, staffLogin, la
             </ul>
           </nav>
           <div className="s-header__actions">
-            <Link href={join.href} className="s-btn s-btn--primary s-header__cta">{join.label}</Link>
+            <Link href={join.href} className="s-btn s-btn--primary s-header__cta" data-wa-topic="work">{join.label}</Link>
             <button ref={buttonRef} type="button" className="s-menu-btn" aria-expanded={open} aria-controls="s-menu" onClick={() => setOpen(true)}>
               <MenuIcon size={18} /> {labels.menu}
             </button>
@@ -86,7 +86,7 @@ export function SiteHeader({ brand, homeHref, nav, join, contact, staffLogin, la
           <ol className="s-menu__list">
             {[...nav, join, contact].map((item, index) => (
               <li key={item.href}>
-                <Link href={item.href} aria-current={isCurrent(item.href)}>
+                <Link href={item.href} aria-current={isCurrent(item.href)} {...(item === join ? { "data-wa-topic": "work", onClick: () => setOpen(false) } : {})}>
                   <span className="s-index">{String(index + 1).padStart(2, "0")}</span>{item.label}
                 </Link>
               </li>

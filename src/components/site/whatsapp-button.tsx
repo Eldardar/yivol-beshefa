@@ -2,7 +2,9 @@
 // Floating WhatsApp chat button, fixed to the viewport corner on every public-site page.
 // Clicking it opens a short questionnaire; the answers (plus the page the visitor came from) become the
 // chat's first message. The link itself carries a per-page opening message, so it still works without JavaScript.
-import { useId, useRef, useState } from "react";
+// Any other link marked `data-wa-topic="<topic>"` opens the same questionnaire with that topic chosen;
+// its own href stays as the fallback.
+import { useEffect, useId, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import type { SiteContent } from "@/content/site";
 import { whatsAppTopics, type WhatsAppPage, type WhatsAppTopic } from "@/content/site/he/whatsapp";
@@ -71,6 +73,22 @@ export function WhatsAppButton({ content, pageLabels, communities }: Props) {
     set(key, current.includes(option) ? current.filter(o => o !== option) : [...current, option]);
   };
   const close = () => dialogRef.current?.close();
+
+  useEffect(() => {
+    // Capture phase, so this runs before Next's <Link> handler, which then sees the click is handled.
+    const onClick = (event: MouseEvent) => {
+      if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      const trigger = (event.target as Element | null)?.closest?.<HTMLElement>("[data-wa-topic]");
+      const dialog = dialogRef.current;
+      if (!trigger || !dialog?.showModal) return;
+      event.preventDefault();
+      const wanted = trigger.dataset.waTopic as WhatsAppTopic;
+      if ((whatsAppTopics as readonly string[]).includes(wanted)) setChosen(wanted);
+      if (!dialog.open) dialog.showModal();
+    };
+    document.addEventListener("click", onClick, true);
+    return () => document.removeEventListener("click", onClick, true);
+  }, []);
 
   return (
     <>
