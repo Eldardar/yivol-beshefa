@@ -109,7 +109,23 @@ export const vehicleSchema=z.object({number:text(50),name:text(150),fuelConsumpt
 const priceTierSchema=z.object({aboveQuantity:z.coerce.number().finite().positive("כמות המדרגה חייבת להיות חיובית"),rateNis:z.coerce.number().finite().positive("מחיר המדרגה חייב להיות חיובי"),appliesToAll:z.boolean().default(false)}).strict();
 const fieldUnitRateSchema=z.object({unit:unitSchema,rateNis:z.coerce.number().finite().positive(),tiers:z.array(priceTierSchema).max(20).default([]).refine(tiers=>tiers.every((t,i)=>i===0||t.aboveQuantity>(tiers[i-1]?.aboveQuantity??0)),"כמויות המדרגות חייבות לעלות מדרגה לדרגה")}).strict();
 export const fieldUnitRatesSchema=z.object({rates:z.array(fieldUnitRateSchema).refine(items=>new Set(items.map(x=>x.unit)).size===items.length,"כל יחידת מידה יכולה להופיע פעם אחת")}).strict();
-const villageSleepingOptionSchema=z.object({id:z.union([z.literal(""),id]).optional().default("").transform(v=>v===""?null:v),name:text(150),description:z.string().trim().max(2000).default(""),costPerDay:z.coerce.number().finite().nonnegative("העלות ליום אינה יכולה להיות שלילית").max(1_000_000)}).strict();
+const optionalCount=(label:string)=>z.union([z.literal(""),z.coerce.number().int(`${label} חייב להיות מספר שלם`).min(1,`${label} חייב להיות לפחות 1`).max(1000)]).optional().default("").transform(v=>v===""?null:v);
+const villageSleepingOptionSchema=z.object({id:z.union([z.literal(""),id]).optional().default("").transform(v=>v===""?null:v),name:text(150),description:z.string().trim().max(2000).default(""),costPerDay:z.coerce.number().finite().nonnegative("העלות ליום אינה יכולה להיות שלילית").max(1_000_000),
+  // פרסום לאורחים: כשמסומן, חובה מחיר לאדם ללילה, תיאור לאורחים, מספר יחידות ומספר אורחים מרבי ליחידה
+  guestPublished:z.union([z.boolean(),z.enum(["0","1"])]).optional().default(false).transform(v=>v===true||v==="1"),
+  guestDescription:z.string().trim().max(2000).optional().default(""),
+  guestPrice:z.union([z.literal(""),z.coerce.number().finite().nonnegative("המחיר לאורח אינו יכול להיות שלילי").max(1_000_000)]).optional().default("").transform(v=>v===""?null:v),
+  guestUnits:optionalCount("מספר היחידות"),
+  guestMaxPeople:optionalCount("מספר האורחים ליחידה"),
+  guestSecondNightFree:z.union([z.boolean(),z.enum(["0","1"])]).optional().default(true).transform(v=>v===true||v==="1")
+}).strict().superRefine((option,ctx)=>{
+  if(!option.guestPublished)return;
+  const need=(ok:boolean,message:string)=>{if(!ok)ctx.addIssue({code:z.ZodIssueCode.custom,message:`${option.name}: ${message}`});};
+  need(option.guestPrice!==null,"יש להזין מחיר לאדם ללילה לאורחים");
+  need(option.guestUnits!==null,"יש להזין מספר יחידות לאורחים");
+  need(option.guestMaxPeople!==null,"יש להזין מספר אורחים מרבי ליחידה");
+  need(option.guestDescription!=="","יש להזין תיאור לאורחים");
+});
 export const villageSchema=z.object({name:text(150),description:z.string().trim().max(2000).default(""),location:z.string().trim().max(300).default(""),sleepingOptions:z.array(villageSleepingOptionSchema).max(50),availableMonths:z.array(z.coerce.number().int().min(1).max(12)).max(12).transform(months=>[...new Set(months)].sort((a,b)=>a-b))}).strict();
 export const adminEventSchema=z.object({name:text(150),startDate:isoDate,endDate:isoDate,isPublished:z.boolean(),details:z.string().trim().max(2000).default("")}).strict().refine(x=>x.endDate>=x.startDate,{message:"תאריך הסיום חייב להיות אחרי תאריך ההתחלה",path:["endDate"]});
 export const storeProductSchema=z.object({name:text(150),description:z.string().trim().max(2000).default(""),price:z.coerce.number({invalid_type_error:"המחיר אינו תקין"}).finite("המחיר אינו תקין").nonnegative("המחיר אינו יכול להיות שלילי").max(1_000_000)}).strict();

@@ -8,17 +8,20 @@ import { AvatarService } from "@/lib/services/avatars";
 import { cookies } from "next/headers";
 import { ThemeSwitcher } from "@/components/theme-switcher";
 import { THEME_COOKIE, parseThemePreference } from "@/lib/sun-theme";
+import { ActionForm } from "@/components/action-form";
+import { GuestBookingService } from "@/lib/services/guest-bookings";
 
 export const dynamic = "force-dynamic";
 
-export default async function Account({ searchParams }: { searchParams: Promise<{ error?: string; detailsError?: string; detailsSaved?: string; bankError?: string; bankSaved?: string }> }) {
+export default async function Account({ searchParams }: { searchParams: Promise<{ error?: string; detailsError?: string; detailsSaved?: string; bankError?: string; bankSaved?: string; bookingAlertsSaved?: string }> }) {
   const user = await requireUser();
   const csrf = await csrfValue();
-  const { error, detailsError, detailsSaved, bankError, bankSaved } = await searchParams;
+  const { error, detailsError, detailsSaved, bankError, bankSaved, bookingAlertsSaved } = await searchParams;
   const pickers = new PickerService(db());
   const personalDetails = pickers.personalDetails(user.id);
   const bankDetails = pickers.bankDetails(user.id);
   const themePref = user.role === "ADMIN" ? parseThemePreference((await cookies()).get(THEME_COOKIE)?.value) : null;
+  const bookingAlerts = user.role === "ADMIN" ? new GuestBookingService(db()).alertSettings(user.id) : null;
 
   return (
     <AppShell user={user}>
@@ -35,6 +38,20 @@ export default async function Account({ searchParams }: { searchParams: Promise<
           <h2>מצב תצוגה</h2>
           <p className="muted">במצב אוטומטי התצוגה עוברת למצב כהה בשקיעה וחוזרת למצב בהיר בזריחה. הבחירה נשמרת בדפדפן הזה.</p>
           <ThemeSwitcher initial={themePref} />
+        </section>
+      )}
+      {bookingAlerts && (
+        <section className="card" id="booking-alerts">
+          <h2>התראות על הזמנות אירוח</h2>
+          <p className="muted">כשאורח/ת מזמין/ה לינה באתר. ההזמנה מופיעה תמיד גם בעמוד ההתראות ובעמוד הזמנות האירוח.</p>
+          {bookingAlertsSaved && <p className="alert" role="status">ההעדפות נשמרו</p>}
+          <ActionForm className="stack">
+            <input type="hidden" name="csrf" value={csrf} />
+            <input type="hidden" name="action" value="bookingAlerts" />
+            <label className="checkbox-row"><input type="checkbox" name="push" value="1" defaultChecked={bookingAlerts.push} /><span>התראת דחיפה לטלפון ולדפדפן</span></label>
+            <label className="checkbox-row"><input type="checkbox" name="email" value="1" defaultChecked={bookingAlerts.email} /><span>הודעה בדוא״ל ל-<span dir="ltr">{user.email}</span></span></label>
+            <div><button className="btn">שמירה</button></div>
+          </ActionForm>
         </section>
       )}
       <section className="card">

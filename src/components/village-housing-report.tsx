@@ -4,15 +4,18 @@ import { ExportExcelButton } from "./export-excel-button";
 import { ChevronDownIcon } from "./icons";
 import { formatMoney } from "@/lib/format";
 import { formatHebrewDate } from "@/lib/dates";
-import { villageKey, type HousingNightsByVillage, type VillageHousingNight, type VillageHousingReportRow } from "@/lib/housing-report";
+import { villageKey, type GuestNightsByVillage, type HousingNightsByVillage, type VillageHousingNight, type VillageReportRow } from "@/lib/housing-report";
+import { BOOKING_STATUS_LABELS } from "@/lib/guest-bookings";
+import type { GuestNight } from "@/lib/services/guest-bookings";
 
 const NO_VILLAGE = "ללא כפר";
-const villageName = (r: VillageHousingReportRow) => r.name ?? NO_VILLAGE;
+const villageName = (r: VillageReportRow) => r.name ?? NO_VILLAGE;
 
-function VillageNights({ nights }: { nights: VillageHousingNight[] }) {
+function VillageNights({ nights, guests }: { nights: VillageHousingNight[]; guests: GuestNight[] }) {
   return (
     <div className="sub-tables">
-      <table className="table">
+      {nights.length > 0 && <table className="table">
+        <caption>עובדים</caption>
         <thead>
           <tr><th>תאריך</th><th>עובד/ת</th><th>אפשרות לינה</th><th>עלות</th></tr>
         </thead>
@@ -26,17 +29,39 @@ function VillageNights({ nights }: { nights: VillageHousingNight[] }) {
             </tr>
           ))}
         </tbody>
-      </table>
+      </table>}
+      {guests.length > 0 && (
+        <table className="table">
+          <caption>אורחים</caption>
+          <thead>
+            <tr><th>תאריך</th><th>אורח/ת</th><th>אפשרות לינה</th><th>אורחים</th><th>סטטוס</th><th>הכנסה</th></tr>
+          </thead>
+          <tbody>
+            {guests.map((night, i) => (
+              <tr key={`${night.bookingId}-${night.date}-${i}`}>
+                <td>{formatHebrewDate(night.date)}</td>
+                <td>{night.guest}</td>
+                <td>{night.optionName}</td>
+                <td>{night.guests}</td>
+                <td>{BOOKING_STATUS_LABELS[night.status]}</td>
+                <td>{night.revenue === 0 ? <span className="muted">חינם</span> : formatMoney(night.revenue)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
     </div>
   );
 }
 
-export function VillageHousingReport({ rows, nightsByVillage, label, fileLabel }: { rows: VillageHousingReportRow[]; nightsByVillage: HousingNightsByVillage; label: string; fileLabel: string }) {
+export function VillageHousingReport({ rows, nightsByVillage, guestsByVillage, label, fileLabel }: { rows: VillageReportRow[]; nightsByVillage: HousingNightsByVillage; guestsByVillage: GuestNightsByVillage; label: string; fileLabel: string }) {
   const [expanded, setExpanded] = useState<string | null>(null);
   const totalNights = rows.reduce((sum, r) => sum + r.nights, 0);
   const totalCost = rows.reduce((sum, r) => sum + r.cost, 0);
   const unpricedNights = rows.reduce((sum, r) => sum + r.unpriced_nights, 0);
   const villageCount = rows.filter(r => r.village_id !== null).length;
+  const guestNights = rows.reduce((sum, r) => sum + r.guest_nights, 0);
+  const guestRevenue = rows.reduce((sum, r) => sum + r.guest_revenue, 0);
 
   return (
     <div className="stack">
@@ -50,6 +75,14 @@ export function VillageHousingReport({ rows, nightsByVillage, label, fileLabel }
           <div className="metric">{totalNights}</div>
         </article>
         <article className="kpi-card">
+          <span className="kpi-label">לילות אורחים</span>
+          <div className="metric">{guestNights}</div>
+        </article>
+        <article className="kpi-card">
+          <span className="kpi-label">הכנסה מאורחים</span>
+          <div className="metric">{formatMoney(guestRevenue)}</div>
+        </article>
+        <article className="kpi-card">
           <span className="kpi-label">כפרים עם לינה</span>
           <div className="metric">{villageCount}</div>
         </article>
@@ -57,7 +90,7 @@ export function VillageHousingReport({ rows, nightsByVillage, label, fileLabel }
 
       {rows.length === 0 ? (
         <section className="card empty-state">
-          <p>לא נמצאו לילות בכפר בטווח זה.</p>
+          <p>לא נמצאו לילות של עובדים או אורחים בכפר בטווח זה.</p>
         </section>
       ) : (
         <>
@@ -65,14 +98,20 @@ export function VillageHousingReport({ rows, nightsByVillage, label, fileLabel }
             fileName={`דוח מגורים כפרים - ${fileLabel}`}
             sheets={() => [{
               name: "כפרים",
-              header: ["#", "כפר", "לילות", "עובדים", "עלות כוללת", "לילות ללא אפשרות לינה"],
-              rows: rows.map((r, i) => [i + 1, villageName(r), r.nights, r.workers, { money: r.cost }, r.unpriced_nights]),
-              footer: [null, "סה\"כ", totalNights, null, { money: totalCost }, unpricedNights]
+              header: ["#", "כפר", "לילות עובדים", "עובדים", "עלות כוללת", "לילות ללא אפשרות לינה", "לילות אורחים", "הזמנות אורחים", "הכנסה מאורחים"],
+              rows: rows.map((r, i) => [i + 1, villageName(r), r.nights, r.workers, { money: r.cost }, r.unpriced_nights, r.guest_nights, r.guest_bookings, { money: r.guest_revenue }]),
+              footer: [null, "סה\"כ", totalNights, null, { money: totalCost }, unpricedNights, guestNights, null, { money: guestRevenue }]
             }, {
               name: "פירוט לילות",
               header: ["כפר", "תאריך", "עובד/ת", "אפשרות לינה", "עלות"],
               rows: rows.flatMap(r => (nightsByVillage[villageKey(r.village_id)] ?? []).map(n => [
                 villageName(r), { date: n.date }, n.worker, n.sleeping_option, n.cost === null ? null : { money: n.cost }
+              ]))
+            }, {
+              name: "פירוט אורחים",
+              header: ["כפר", "תאריך", "אורח/ת", "אפשרות לינה", "אורחים", "סטטוס", "הכנסה"],
+              rows: rows.flatMap(r => (guestsByVillage[villageKey(r.village_id)] ?? []).map(n => [
+                villageName(r), { date: n.date }, n.guest, n.optionName, n.guests, BOOKING_STATUS_LABELS[n.status], { money: n.revenue }
               ]))
             }]}
           />
@@ -82,7 +121,7 @@ export function VillageHousingReport({ rows, nightsByVillage, label, fileLabel }
           <div className="table-wrap card">
             <table className="table">
               <thead>
-                <tr><th aria-hidden="true"></th><th>#</th><th>כפר</th><th>לילות</th><th>עובדים</th><th>עלות כוללת</th></tr>
+                <tr><th aria-hidden="true"></th><th>#</th><th>כפר</th><th>לילות עובדים</th><th>עובדים</th><th>עלות כוללת</th><th>לילות אורחים</th><th>הזמנות אורחים</th><th>הכנסה מאורחים</th></tr>
               </thead>
               <tbody>
                 {rows.map((r, i) => {
@@ -109,10 +148,13 @@ export function VillageHousingReport({ rows, nightsByVillage, label, fileLabel }
                         </td>
                         <td>{r.workers}</td>
                         <td>{formatMoney(r.cost)}</td>
+                        <td>{r.guest_nights}</td>
+                        <td>{r.guest_bookings}</td>
+                        <td>{formatMoney(r.guest_revenue)}</td>
                       </tr>
                       {isOpen && (
                         <tr className="worker-expand-row">
-                          <td colSpan={6}><VillageNights nights={nightsByVillage[key] ?? []} /></td>
+                          <td colSpan={9}><VillageNights nights={nightsByVillage[key] ?? []} guests={guestsByVillage[key] ?? []} /></td>
                         </tr>
                       )}
                     </Fragment>
@@ -120,7 +162,7 @@ export function VillageHousingReport({ rows, nightsByVillage, label, fileLabel }
                 })}
               </tbody>
               <tfoot>
-                <tr><td></td><td></td><td>סה&quot;כ</td><td>{totalNights}</td><td></td><td>{formatMoney(totalCost)}</td></tr>
+                <tr><td></td><td></td><td>סה&quot;כ</td><td>{totalNights}</td><td></td><td>{formatMoney(totalCost)}</td><td>{guestNights}</td><td></td><td>{formatMoney(guestRevenue)}</td></tr>
               </tfoot>
             </table>
           </div>

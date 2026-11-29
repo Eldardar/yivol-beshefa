@@ -623,6 +623,7 @@ form[aria-busy="true"] button:not([type="button"]) { opacity: .6; pointer-events
 .totals-row td { font-weight: 600; border-top: 2px solid var(--color-border); border-bottom: 0; }
 .totals-row:hover { background: transparent; }
 .sub-tables { display: grid; gap: var(--space-4); padding: var(--space-6) var(--space-4) var(--space-4); background: var(--color-surface-sunk); }
+.sub-tables caption { caption-side: top; text-align: start; font-weight: 700; padding-bottom: var(--space-2); }
 
 .worker-assignment { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); flex-wrap: wrap; }
 .assignment-pie { position: relative; width: 96px; height: 96px; flex: none; display: grid; place-items: center; }
@@ -1343,6 +1344,11 @@ button.bottom-nav-link { border: 0; background: transparent; }
 .village-months { display: grid; grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr)); gap: 0 var(--space-3); }
 .village-option { display: grid; gap: var(--space-2); padding-bottom: var(--space-3); border-bottom: 1px dashed var(--color-border); }
 .village-option-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 9rem) 44px; gap: var(--space-2); align-items: center; }
+.village-guest { display: grid; gap: var(--space-2); }
+.village-guest-fields { display: grid; gap: var(--space-2); padding: var(--space-3); border-radius: var(--radius-md); background: var(--color-primary-surface); }
+.village-guest-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: var(--space-2); }
+.village-guest-fields .field { display: grid; gap: var(--space-1); font-size: 0.875rem; font-weight: 600; }
+.village-guest-tag { margin-inline-start: var(--space-2); }
 .village-option-list { list-style: none; padding: 0; margin: 0; display: grid; gap: var(--space-2); }
 .housing-choice-group { border: 0; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr)); gap: var(--space-2); min-width: 0; }
 .housing-choice-group legend { font-weight: 600; margin-bottom: var(--space-2); }
@@ -1609,3 +1615,26 @@ button.bottom-nav-link { border: 0; background: transparent; }
 .invite-link .input { flex: 1; min-width: 0; }
 .signup-status { display: inline-flex; flex-direction: column; align-items: flex-start; gap: 0.25rem; }
 .table tr.is-pending-signup > td { background: var(--color-warning-surface); }
+
+/* Guest bookings (admin) */
+.booking-list { display: grid; gap: var(--space-3); grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr)); }
+.booking-card { scroll-margin-top: 6rem; }
+.booking-card:target { outline: 3px solid var(--color-primary); outline-offset: 2px; }
+.booking-card--cancelled { opacity: 0.7; }
+.booking-card-head { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-3); align-items: center; justify-content: space-between; }
+.booking-status--pending { background: var(--color-warning-surface); }
+.booking-status--cancelled { background: var(--neutral-200); }
+.booking-facts { display: grid; grid-template-columns: max-content 1fr; gap: var(--space-1) var(--space-4); margin: 0; }
+.booking-facts > div { display: contents; }
+.booking-facts dt { font-weight: 600; }
+.booking-facts dd { margin: 0; }
+.booking-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.hosting-day { min-height: 0; }
+.hosting-day-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.15rem; font-size: 0.8125rem; }
+.hosting-day-list li { display: flex; justify-content: space-between; gap: 0.35rem; color: var(--color-text-secondary); }
+.hosting-day-list li.has-bookings { color: var(--color-text-primary); }
+.hosting-day-list li.has-bookings strong { display: inline-grid; place-items: center; min-width: 1.4rem; padding: 0 0.3rem; border-radius: var(--radius-full); background: var(--color-primary); color: #fff; }
+.hosting-village { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.hosting-modal-village { gap: var(--space-2); }
+.hosting-booking { display: grid; gap: var(--space-1); padding: var(--space-3); border: 1px solid var(--color-border); border-radius: var(--radius-md); }
+.hosting-booking-tags { display: inline-flex; flex-wrap: wrap; gap: var(--space-1); }

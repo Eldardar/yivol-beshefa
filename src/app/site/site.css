@@ -206,6 +206,12 @@ html:has(.s-root) { background: var(--s-cream-light); }
 }
 
 /* Numbered editorial list (values, services) */
+/* Text-only offer grid (hospitality page): a rule above each item, 1 → 2 → 3 columns */
+.s-offers { list-style: none; margin: 0; padding: 0; display: grid; gap: clamp(2rem, 4vw, 3rem) clamp(1.5rem, 3vw, 2.5rem); }
+@media (min-width: 700px) { .s-offers { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 1100px) { .s-offers { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.s-offers > li { display: grid; gap: 0.85rem; align-content: start; padding-block-start: 1.5rem; border-block-start: 1px solid var(--s-line); }
+.s-offers .s-body { color: var(--s-fg-muted); }
 .s-numbered { list-style: none; margin: 0; padding: 0; border-block-start: 1px solid var(--s-line); }
 .s-numbered > li { display: grid; gap: 0.75rem 2rem; padding-block: clamp(1.5rem, 3.5vw, 2.5rem); border-block-end: 1px solid var(--s-line); }
 @media (min-width: 800px) { .s-numbered > li { grid-template-columns: 5rem minmax(0, 1fr) minmax(0, 1.3fr); align-items: baseline; } }
@@ -352,3 +358,49 @@ fieldset.s-field { border: 0; margin: 0; padding: 0; min-inline-size: 0; }
   .s-whatsapp:hover { transform: translateY(-3px); box-shadow: 0 10px 26px rgba(20, 38, 25, 0.32), 0 2px 4px rgba(20, 38, 25, 0.2); }
 }
 @media print { .s-whatsapp { display: none; } }
+
+/* ---------- Guest stays: option cards (hospitality page) ---------- */
+.s-stays { list-style: none; margin: 0; padding: 0; display: grid; gap: clamp(1.25rem, 3vw, 2rem); }
+@media (min-width: 760px) { .s-stays { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 1100px) { .s-stays { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.s-stay { display: grid; gap: 0.85rem; align-content: start; block-size: 100%; padding: clamp(1.5rem, 3vw, 2rem); border-radius: 6px; background: var(--s-cream-light); box-shadow: 0 1px 0 var(--s-line), 0 10px 30px -18px rgba(20, 38, 25, 0.35); }
+.s-stay .s-body { color: var(--s-fg-muted); display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+.s-stay .s-link { margin-block-start: 0.5rem; }
+.s-stay:hover h3 { color: var(--s-terracotta-text); }
+.s-stay:hover .s-arrow { transform: translateX(-4px); }
+.s-stay__price { font-size: 1rem; color: var(--s-fg-muted); }
+.s-stay__price strong { font-family: var(--s-font-display); font-size: 1.75rem; font-weight: 800; color: var(--s-fg); }
+.s-stay__deal { color: var(--s-terracotta-text); }
+
+/* ---------- Booking page: calendar + details, sticky summary ---------- */
+.s-book { display: grid; gap: clamp(2rem, 5vw, 3.5rem); align-items: start; }
+@media (min-width: 1000px) { .s-book { grid-template-columns: minmax(0, 1fr) minmax(18rem, 24rem); } }
+.s-book__main { display: grid; gap: clamp(2.5rem, 6vw, 4rem); }
+.s-book__dates { display: grid; gap: 1rem; }
+.s-book__dates > .s-hint { color: var(--s-fg-muted); font-size: 0.9375rem; }
+.s-book__picked { display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; align-items: baseline; }
+.s-book__summary { display: grid; gap: 1.25rem; padding: clamp(1.5rem, 3vw, 2rem); border-radius: 6px; }
+@media (min-width: 1000px) { .s-book__summary { position: sticky; inset-block-start: calc(var(--s-header-h, 5rem) + 1.5rem); } }
+.s-book__summary .s-hint { font-size: 0.8125rem; color: var(--s-fg-muted); }
+.s-book__lines { display: grid; gap: 0.6rem; margin: 0; }
+.s-book__lines > div { display: flex; justify-content: space-between; gap: 1rem; }
+.s-book__lines dd { margin: 0; font-variant-numeric: tabular-nums; }
+.s-book__free { color: var(--s-terracotta-text); }
+.s-book__total { padding-block-start: 0.75rem; border-block-start: 1px solid var(--s-line); font-weight: 700; font-size: 1.125rem; }
+
+.s-cal { display: grid; gap: 0.75rem; max-inline-size: 30rem; }
+.s-cal__nav { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.s-cal__title { font-family: var(--s-font-display); font-weight: 700; font-size: 1.25rem; }
+.s-cal__step { display: grid; place-items: center; inline-size: 2.75rem; block-size: 2.75rem; border-radius: 50%; border: 1px solid var(--s-line); background: none; color: inherit; cursor: pointer; }
+.s-cal__step:hover:not(:disabled) { background: var(--s-sand); }
+.s-cal__step:disabled { opacity: 0.35; cursor: default; }
+.s-cal__prev { display: inline-flex; scale: -1 1; }
+.s-cal__grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 0.25rem; }
+.s-cal__head { text-align: center; font-size: 0.8125rem; font-weight: 600; color: var(--s-fg-muted); padding-block: 0.25rem; }
+.s-cal__day { aspect-ratio: 1; display: grid; place-items: center; border: 0; border-radius: 6px; background: #fffdf6; color: var(--s-ink); font: inherit; font-variant-numeric: tabular-nums; cursor: pointer; box-shadow: inset 0 0 0 1px rgba(25, 26, 20, 0.12); }
+.s-cal__day:hover:not(:disabled) { box-shadow: inset 0 0 0 2px var(--s-forest); }
+.s-cal__day:disabled { background: transparent; color: rgba(25, 26, 20, 0.3); box-shadow: none; cursor: default; text-decoration: line-through; }
+.s-cal__day.is-today { font-weight: 800; }
+.s-cal__day.is-range { background: rgba(217, 161, 59, 0.28); box-shadow: none; }
+.s-cal__day.is-start, .s-cal__day.is-end { background: var(--s-forest); color: var(--s-cream); box-shadow: none; font-weight: 700; }
+.s-book, .s-book ~ .s-form-done, .s-form-done { scroll-margin-top: calc(var(--s-header-h) + 1.5rem); }

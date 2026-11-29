@@ -4,6 +4,7 @@ import { csrfValue, db } from "@/lib/server";
 import { PickerService } from "@/lib/services/picker";
 import { AvatarService } from "@/lib/services/avatars";
 import { SignupService } from "@/lib/services/signup";
+import { GuestBookingService } from "@/lib/services/guest-bookings";
 import { SiteInquiryService } from "@/lib/services/site-inquiries";
 import { UserAvatar } from "./user-avatar";
 import { BrandLockup } from "./brand-logo";
@@ -88,6 +89,8 @@ export async function AppShell({ user, children }: { user: SessionUser; children
     ...(new SignupService(db()).pendingCount() > 0 ? ["/admin/users"] : []),
     // ונקודה על "פניות מהאתר" כשיש פניות שעדיין לא טופלו
     ...(new SiteInquiryService(db()).openCount() > 0 ? ["/admin/inquiries"] : []),
+    // ונקודה על "הזמנות אירוח" כשיש הזמנות שממתינות לתשלום
+    ...(new GuestBookingService(db()).pendingCount() > 0 ? ["/admin/bookings"] : []),
   ] : [];
   const moved = (await cookies()).has(MOVED_COOKIE);
   const host = moved ? new URL(canonicalOrigin() ?? "http://localhost").host : "";

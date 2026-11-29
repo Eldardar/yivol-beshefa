@@ -25,6 +25,9 @@ function SleepingOptions({ village }: { village: VillageRow }) {
       {village.sleepingOptions.map(option => (
         <li key={option.id}>
           <strong>{option.name}</strong> · {formatMoney(option.cost_per_day)} ליום
+          {option.guest_published === 1 && option.guest_price_per_person !== null && (
+            <span className="tag village-guest-tag">לאורחים · {formatMoney(option.guest_price_per_person)} לאדם ללילה · {option.guest_units} יח׳</span>
+          )}
           {option.description && <div className="muted">{option.description}</div>}
         </li>
       ))}

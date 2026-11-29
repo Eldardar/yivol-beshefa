@@ -8,6 +8,8 @@ import { AdminService, type ManagedEntity } from "@/lib/services/admin";
 import { PickerService } from "@/lib/services/picker";
 import { SchedulingService } from "@/lib/services/scheduling";
 import { VillageService } from "@/lib/services/villages";
+import { GuestBookingService } from "@/lib/services/guest-bookings";
+import { sendBookingStatusEmail } from "@/lib/booking-emails";
 import { AdminEventService } from "@/lib/services/admin-events";
 import { ShiftService } from "@/lib/services/shifts";
 import { SignupService } from "@/lib/services/signup";
@@ -46,6 +48,8 @@ function destination(action:string,form:FormData):string {
   if(action==="userUpdate"||action==="approveSignup")return "/admin/users?saved=1";
   if(action.startsWith("vehicle"))return "/admin/transport?saved=1";
   if(action.startsWith("village"))return "/admin/villages?saved=1";
+  if(action==="bookingAlerts")return "/account?bookingAlertsSaved=1";
+  if(action.startsWith("booking"))return "/admin/bookings?saved=1";
   if(action.startsWith("farm")||action.startsWith("plantationField"))return "/admin/resources?saved=1";
   if(action==="quantities")return `/admin/shifts?saved=1&shift=${Number(form.get("shiftId"))||""}`;
   if(action.startsWith("shift"))return "/admin/shifts?saved=1";
@@ -99,11 +103,19 @@ export async function POST(req:Request){
     }else if(action==="villageCreate"||action==="villageUpdate"){
       const villageId=action==="villageUpdate"?positiveId.parse(form.get("villageId")):null;
       const optionIds=form.getAll("optionId");const optionNames=form.getAll("optionName");const optionDescriptions=form.getAll("optionDescription");const optionCosts=form.getAll("optionCost");
-      const sleepingOptions=optionNames.map((name,i)=>({id:optionIds[i]??"",name,description:optionDescriptions[i]??"",costPerDay:optionCosts[i]}));
+      const guest=(field:string)=>form.getAll(field);const [published,guestDescriptions,guestPrices,guestUnits,guestMaxPeople,guestFreeNights]=["optionGuestPublished","optionGuestDescription","optionGuestPrice","optionGuestUnits","optionGuestMaxPeople","optionGuestFreeNight"].map(guest) as FormDataEntryValue[][];
+      const sleepingOptions=optionNames.map((name,i)=>({id:optionIds[i]??"",name,description:optionDescriptions[i]??"",costPerDay:optionCosts[i],guestPublished:published![i]??"0",guestDescription:guestDescriptions![i]??"",guestPrice:guestPrices![i]??"",guestUnits:guestUnits![i]??"",guestMaxPeople:guestMaxPeople![i]??"",guestSecondNightFree:guestFreeNights![i]??"1"}));
       const location=String(form.get("location")??"").trim();
       const previous=villageId===null?undefined:database.prepare("SELECT location,latitude,longitude FROM villages WHERE id=?").get(villageId) as StoredLocation|undefined;
       const coordinates=user.role==="ADMIN"?await locationCoordinates(previous,location):null;warning=locationWarning(location,coordinates);
       new VillageService(database).save(user.id,villageId,{name:form.get("name"),description:form.get("description")??"",location,sleepingOptions,availableMonths:form.getAll("months")},coordinates);
+    }else if(action==="bookingConfirm"||action==="bookingCancel"){
+      if(user.role!=="ADMIN")throw new Error("אין הרשאה");
+      const booking=new GuestBookingService(database).setStatus(user.id,positiveId.parse(form.get("bookingId")),action==="bookingConfirm"?"CONFIRMED":"CANCELLED");
+      await sendBookingStatusEmail(booking).catch(error=>console.error("שליחת דוא״ל עדכון הזמנה נכשלה",error));
+    }else if(action==="bookingAlerts"){
+      if(user.role!=="ADMIN")throw new Error("אין הרשאה");
+      new GuestBookingService(database).saveAlertSettings(user.id,{push:form.get("push")==="1",email:form.get("email")==="1"});
     }else if(action==="adminEventCreate"||action==="adminEventUpdate"){
       const eventId=action==="adminEventUpdate"?positiveId.parse(form.get("eventId")):null;
       new AdminEventService(database).save(user.id,eventId,{name:form.get("name"),startDate:form.get("startDate"),endDate:form.get("endDate"),isPublished:form.get("isPublished")==="1",details:form.get("details")??""});

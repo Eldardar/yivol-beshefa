@@ -3,7 +3,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import type { ComponentType } from "react";
-import { HomeIcon, CalendarIcon, CalendarDaysIcon, ClipboardListIcon, HistoryIcon, UsersIcon, SproutIcon, TruckIcon, BarChartIcon, ChevronDownIcon, HouseIcon, TentIcon, DollarIcon, ShoppingBagIcon, CameraIcon, BookOpenIcon } from "./icons";
+import { HomeIcon, CalendarIcon, CalendarDaysIcon, ClipboardListIcon, HistoryIcon, UsersIcon, SproutIcon, TruckIcon, BarChartIcon, ChevronDownIcon, HouseIcon, TentIcon, KeyIcon, DollarIcon, ShoppingBagIcon, CameraIcon, BookOpenIcon } from "./icons";
 
 export type NavChild = { href: string; label: string; icon: ComponentType<{ size?: number; className?: string }> };
 export type NavItem = { href: string; label: string; icon: ComponentType<{ size?: number; className?: string }>; children?: NavChild[] };
@@ -38,6 +38,7 @@ const ADMIN_NAV: NavItem[] = [
   { href: "/admin/resources", label: "חקלאים", icon: SproutIcon },
   { href: "/admin/transport", label: "תחבורה", icon: TruckIcon },
   { href: "/admin/villages", label: "כפרים", icon: TentIcon },
+  { href: "/admin/bookings", label: "הזמנות אירוח", icon: KeyIcon },
   { href: "/admin/expenses", label: "הוצאות", icon: DollarIcon },
   { href: "/store", label: "חנות", icon: ShoppingBagIcon },
   { href: "/admin/content", label: "תוכן", icon: CameraIcon },
@@ -63,6 +64,7 @@ const ADMIN_NAV: NavItem[] = [
       { href: "/admin/reports/transport", label: "דוח תחבורה", icon: TruckIcon },
       { href: "/admin/reports/housing", label: "דוח מגורים עובדים", icon: HouseIcon },
       { href: "/admin/reports/housing-villages", label: "דוח מגורים כפרים", icon: TentIcon },
+      { href: "/admin/reports/hosting", label: "דוח אירוח", icon: KeyIcon },
     ],
   },
 ];

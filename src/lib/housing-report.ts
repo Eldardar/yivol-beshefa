@@ -1,5 +1,6 @@
 import type Database from "better-sqlite3";
 import { HEBREW_MONTHS, monthRange, yearRange } from "@/lib/dates";
+import type { GuestNight } from "@/lib/services/guest-bookings";
 
 // תקופת התצוגה בדוח המגורים — נגזרת מפרמטרי ה-URL
 export type HousingReportView = "all" | "yearly" | "monthly";
@@ -120,4 +121,29 @@ export function getHousingNightsByVillage(db: Database.Database, range: { start?
   const byVillage: HousingNightsByVillage = {};
   for (const { village_id, ...night } of rows) (byVillage[villageKey(village_id)] ??= []).push(night);
   return byVillage;
+}
+
+/** A village row with guest stays alongside the employees' nights. */
+export type VillageReportRow = VillageHousingReportRow & { guest_nights: number; guest_bookings: number; guest_revenue: number };
+export type GuestNightsByVillage = Record<string, GuestNight[]>;
+
+/**
+ * Adds guests (active bookings from the public site) to the per-village rows. Guest nights count people
+ * (a night for 3 guests = 3 guest nights); revenue counts only paid nights. Villages that only had guests
+ * are appended after the employee rows.
+ */
+export function withGuests(rows: VillageHousingReportRow[], guestNights: GuestNight[]): { rows: VillageReportRow[]; guestsByVillage: GuestNightsByVillage } {
+  const guestsByVillage: GuestNightsByVillage = {};
+  for (const night of guestNights) (guestsByVillage[villageKey(night.villageId)] ??= []).push(night);
+  const sum = (key: string) => {
+    const nights = guestsByVillage[key] ?? [];
+    return { guest_nights: nights.reduce((n, x) => n + x.guests, 0), guest_bookings: new Set(nights.map(x => x.bookingId)).size, guest_revenue: nights.reduce((n, x) => n + x.revenue, 0) };
+  };
+  const merged: VillageReportRow[] = rows.map(row => ({ ...row, ...sum(villageKey(row.village_id)) }));
+  const seen = new Set(rows.map(row => villageKey(row.village_id)));
+  for (const [key, nights] of Object.entries(guestsByVillage)) {
+    if (seen.has(key)) continue;
+    merged.push({ village_id: nights[0]!.villageId, name: nights[0]!.villageName, active: null, nights: 0, workers: 0, cost: 0, unpriced_nights: 0, ...sum(key) });
+  }
+  return { rows: merged, guestsByVillage };
 }
