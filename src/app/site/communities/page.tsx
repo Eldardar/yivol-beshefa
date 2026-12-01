@@ -32,7 +32,7 @@ export default function CommunitiesPage() {
           <CommunityMap
             communities={c.communities.map(community => ({ slug: community.slug, name: community.name, tagline: community.tagline, region: community.region, coordinates: community.coordinates, placeholder: community.placeholder, href: sitePath(`/communities/${community.slug}`) }))}
             regions={c.regions}
-            labels={{ empty: c.home.map.empty, todo: c.home.map.todo, noRegion: p.labels.noRegion, open: p.labels.open }}
+            labels={{ empty: p.labels.mapEmpty, todo: p.labels.mapTodo, noRegion: p.labels.noRegion, open: p.labels.open }}
           />
         </div>
       </section>

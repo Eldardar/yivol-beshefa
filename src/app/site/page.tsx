@@ -1,8 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { CommunityMap } from "@/components/site/community-map";
-import { Arrow, FieldArt, Wave } from "@/components/site/marks";
-import { SitePhoto } from "@/components/site/photo";
+import { Arrow, FieldArt } from "@/components/site/marks";
 import { siteContent } from "@/content/site";
 import { sitePath } from "@/lib/hosts";
 
@@ -68,25 +66,8 @@ export default function SiteHome() {
         </div>
       </section>
 
-      {/* 4. Communities */}
-      <section className="s-section s-tone-cream" aria-labelledby="communities-title" style={{ paddingBlockStart: 0 }}>
-        <div style={{ "--s-wave-color": "var(--s-cream-light)", background: "var(--s-cream)" } as React.CSSProperties}><Wave flip /></div>
-        <div className="s-wrap s-split" style={{ marginBlockStart: "clamp(1rem, 4vw, 3rem)" }}>
-          <div className="s-split__media s-parallax s-unveil">
-            <SitePhoto photo={{ alt: "קהילה עובדת יחד במטע", brief: "אנשים עובדים יחד בין שורות מטע או כרם, צילום רחב, אור של שעת זהב", tone: "olive" }} ratio="5 / 4" sizes="(min-width: 900px) 58vw, 100vw" />
-          </div>
-          <div className="s-split__text s-reveal" style={{ display: "grid", gap: "1.5rem" }}>
-            <p className="s-eyebrow">{h.communities.eyebrow}</p>
-            <h2 id="communities-title" className="s-h2">{h.communities.title}</h2>
-            <p className="s-body">{h.communities.body}</p>
-            <ul className="s-chips">{h.communities.points.map(point => <li key={point} className="s-chip">{point}</li>)}</ul>
-            <Link href={sitePath("/communities")} className="s-link">{h.communities.link} <Arrow /></Link>
-          </div>
-        </div>
-      </section>
-
-      {/* 5. Values */}
-      <section className="s-section" aria-labelledby="values-title">
+      {/* 4. Values */}
+      <section className="s-section s-tone-sand" aria-labelledby="values-title">
         <div className="s-wrap">
           <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "end", gap: "1.5rem", marginBlockEnd: "clamp(2rem, 5vw, 3.5rem)" }}>
             <div style={{ display: "grid", gap: "1.25rem" }}>
@@ -107,43 +88,7 @@ export default function SiteHome() {
         </div>
       </section>
 
-      {/* 6. Map */}
-      <section className="s-section s-tone-sand" aria-labelledby="map-title">
-        <div className="s-wrap" style={{ display: "grid", gap: "clamp(2rem, 5vw, 3.5rem)" }}>
-          <div style={{ display: "grid", gap: "1.25rem", maxWidth: "40rem" }}>
-            <p className="s-eyebrow">{h.map.eyebrow}</p>
-            <h2 id="map-title" className="s-h2">{h.map.title}</h2>
-            <p className="s-body">{h.map.body}</p>
-          </div>
-          <CommunityMap
-            communities={c.communities.map(community => ({ slug: community.slug, name: community.name, tagline: community.tagline, region: community.region, coordinates: community.coordinates, placeholder: community.placeholder, href: sitePath(`/communities/${community.slug}`) }))}
-            regions={c.regions}
-            labels={{ empty: h.map.empty, todo: h.map.todo, noRegion: c.communitiesPage.labels.noRegion, open: c.communitiesPage.labels.open }}
-          />
-        </div>
-      </section>
-
-      {/* 7. Experiences */}
-      <section className="s-section s-tone-earth" aria-labelledby="exp-title">
-        <div className="s-wrap s-split s-split--flip">
-          <div className="s-split__media s-unveil">
-            <div style={{ display: "grid", gridTemplateColumns: "1.2fr 1fr", gap: "1rem", alignItems: "end" }}>
-              <SitePhoto photo={c.experiences[3]!.photo} ratio="3 / 4" sizes="35vw" compact />
-              <SitePhoto photo={c.experiences[5]!.photo} ratio="4 / 5" sizes="30vw" compact style={{ marginBlockEnd: "3rem" }} />
-            </div>
-          </div>
-          <div className="s-split__text s-reveal" style={{ display: "grid", gap: "1.5rem" }}>
-            <p className="s-eyebrow">{h.experiences.eyebrow}</p>
-            <h2 id="exp-title" className="s-h2">{h.experiences.title}</h2>
-            <p className="s-body">{h.experiences.body}</p>
-            <ul className="s-chips">{Object.values(c.experienceKinds).map(kind => <li key={kind} className="s-chip">{kind}</li>)}</ul>
-            {c.events.length === 0 && <p style={{ fontWeight: 600 }}>{h.experiences.empty}</p>}
-            <Link href={sitePath("/experiences")} className="s-link">{h.experiences.link} <Arrow /></Link>
-          </div>
-        </div>
-      </section>
-
-      {/* 8. Audience paths */}
+      {/* 5. Audience paths */}
       <section className="s-section" aria-labelledby="paths-title">
         <div className="s-wrap">
           <p className="s-eyebrow">{h.paths.eyebrow}</p>
@@ -160,7 +105,7 @@ export default function SiteHome() {
         </div>
       </section>
 
-      {/* 9. Invitation */}
+      {/* 6. Invitation */}
       <section className="s-section s-tone-forest" aria-labelledby="closing-title" style={{ textAlign: "center" }}>
         <div className="s-wrap" style={{ display: "grid", justifyItems: "center", gap: "2.5rem" }}>
           <h2 id="closing-title" className="s-quote s-reveal" style={{ maxWidth: "22ch" }}>{h.closing.line}</h2>
