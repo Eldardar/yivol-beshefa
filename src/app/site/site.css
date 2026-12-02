@@ -389,6 +389,17 @@ fieldset.s-field { border: 0; margin: 0; padding: 0; min-inline-size: 0; }
 .s-stay__price { font-size: 1rem; color: var(--s-fg-muted); }
 .s-stay__price strong { font-family: var(--s-font-display); font-size: 1.75rem; font-weight: 800; color: var(--s-fg); }
 .s-stay__deal { color: var(--s-terracotta-text); }
+.s-stay-pick { border: 0; margin: 0; padding: 0; min-inline-size: 0; display: grid; gap: clamp(2.5rem, 6vw, 4rem); }
+.s-stay-pick > legend { padding: 0; margin-block-end: clamp(1.5rem, 4vw, 2.5rem); float: inline-start; inline-size: 100%; }
+.s-stay-pick__village { display: grid; gap: clamp(1.25rem, 3vw, 2rem); }
+.s-stay--pick { position: relative; cursor: pointer; border: 2px solid transparent; transition: border-color 0.2s; }
+.s-stay--pick input { position: absolute; opacity: 0; inset: 0; cursor: pointer; }
+.s-stay--pick:has(input:focus-visible) { outline: 3px solid var(--s-harvest); outline-offset: 2px; }
+.s-stay--pick:hover h3 { color: var(--s-terracotta-text); }
+.s-stay--pick.is-selected { border-color: var(--s-forest); }
+.s-stay__choose { justify-self: start; display: inline-flex; align-items: center; min-block-size: 2.5rem; padding-inline: 1.1rem; border-radius: 999px; border: 1px solid rgba(25, 26, 20, 0.3); font-size: 0.9375rem; font-weight: 600; margin-block-start: 0.5rem; }
+.s-stay--pick.is-selected .s-stay__choose { background: var(--s-forest); border-color: var(--s-forest); color: var(--s-cream); }
+.s-stay-form { display: grid; gap: clamp(1.5rem, 4vw, 2.5rem); scroll-margin-top: calc(var(--s-header-h, 5rem) + 1.5rem); }
 
 /* ---------- Booking page: calendar + details, sticky summary ---------- */
 .s-book { display: grid; gap: clamp(2rem, 5vw, 3.5rem); align-items: start; }

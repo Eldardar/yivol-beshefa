@@ -27,6 +27,13 @@ const asHtml = (rows: Array<[string, string]>) =>
   `<table cellpadding="4" style="border-collapse:collapse">${rows.map(([k, v]) => `<tr><td style="font-weight:600;padding-inline-end:16px">${escapeHtml(k)}</td><td>${escapeHtml(v)}</td></tr>`).join("")}</table>`;
 const wrap = (body: string) => `<div dir="rtl" style="font-family:Arial,sans-serif;font-size:15px;line-height:1.6">${body}</div>`;
 
+const DEFAULT_SYSTEM_EMAIL = "yevul.beshefa@gmail.com";
+
+/** The system inbox that receives every new booking (BOOKINGS_EMAIL overrides it). */
+export function systemBookingEmail(): string {
+  return (process.env.BOOKINGS_EMAIL?.trim() || DEFAULT_SYSTEM_EMAIL).toLowerCase();
+}
+
 async function send(to: string, subject: string, text: string, html: string): Promise<void> {
   const sent = await sendEmail({ to, subject, text, html: wrap(html) });
   if (!sent) console.log(`[dev] לא הוגדר שירות דוא״ל; הודעה ל-${to}: ${subject}\n${text}`);
