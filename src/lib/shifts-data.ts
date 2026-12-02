@@ -12,6 +12,7 @@ import type {
   VehicleIdsByShift,
   RatedUnitsByField,
   UnitRatesByField,
+  CompanyRatesByField,
   PersonalGoalUnitsByShift,
 } from "@/components/shifts-table";
 import type { Unit } from "@/lib/units";
@@ -28,6 +29,7 @@ export type ShiftsPageData = {
   unitsByShift: UnitsByShift;
   ratedUnitsByField: RatedUnitsByField;
   unitRatesByField: UnitRatesByField;
+  companyRatesByField: CompanyRatesByField;
   pickerNamesByShift: PickerNamesByShift;
   pickerIdsByShift: PickerIdsByShift;
   pickerHoursByShift: PickerHoursByShift;
@@ -90,6 +92,12 @@ export function loadShiftsPageData(database: Database.Database, opts: { dateFrom
     (ratedUnitsByField[r.field_id] ??= []).push(r.unit);
   }
 
+  // הכנסת החברה ליחידה בכל חלקה — למנהלים בלבד (הטבלה מוצגת רק בעמודי ניהול)
+  const companyRatesByField: CompanyRatesByField = {};
+  for (const r of database.prepare("SELECT field_id,unit,rate_nis FROM field_company_rates").all() as Array<{ field_id: number; unit: Unit; rate_nis: number }>) {
+    (companyRatesByField[r.field_id] ??= {})[r.unit] = r.rate_nis;
+  }
+
   const vehicleRows = database
     .prepare("SELECT sv.shift_id,v.id vehicle_id,v.number,v.name FROM shift_vehicles sv JOIN vehicles v ON v.id=sv.vehicle_id ORDER BY v.number")
     .all() as Array<{ shift_id: number; vehicle_id: number; number: string; name: string }>;
@@ -100,7 +108,7 @@ export function loadShiftsPageData(database: Database.Database, opts: { dateFrom
     (vehicleIdsByShift[v.shift_id] ??= []).push(v.vehicle_id);
   }
 
-  return { pickers, farms, plantationFieldsByFarm, shifts, unitsByShift, ratedUnitsByField, unitRatesByField, pickerNamesByShift, pickerIdsByShift, pickerHoursByShift, vehiclesByShift, vehicleIdsByShift, personalGoalUnitsByShift };
+  return { pickers, farms, plantationFieldsByFarm, shifts, unitsByShift, ratedUnitsByField, unitRatesByField, companyRatesByField, pickerNamesByShift, pickerIdsByShift, pickerHoursByShift, vehiclesByShift, vehicleIdsByShift, personalGoalUnitsByShift };
 }
 
 export function getShiftsByWorker(database: Database.Database, today: string): ShiftsByWorker {

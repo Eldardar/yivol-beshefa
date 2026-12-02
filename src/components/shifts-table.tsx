@@ -28,6 +28,7 @@ export type VehiclesByShift = Record<number, Array<{ number: string; name: strin
 export type VehicleIdsByShift = Record<number, number[]>;
 export type RatedUnitsByField = Record<number, Unit[]>;
 export type UnitRatesByField = UnitPricingByField;
+export type CompanyRatesByField = Record<number, Partial<Record<Unit, number>>>;
 export type PersonalGoalUnitsByShift = Record<number, Unit[]>;
 
 function toMinutes(time: string): number {
@@ -149,6 +150,7 @@ export function ShiftsTable({
   unitsByShift,
   ratedUnitsByField,
   unitRatesByField,
+  companyRatesByField,
   pickerNamesByShift,
   pickerIdsByShift,
   pickerHoursByShift,
@@ -167,6 +169,7 @@ export function ShiftsTable({
   unitsByShift: UnitsByShift;
   ratedUnitsByField: RatedUnitsByField;
   unitRatesByField: UnitRatesByField;
+  companyRatesByField: CompanyRatesByField;
   pickerNamesByShift: PickerNamesByShift;
   pickerIdsByShift: PickerIdsByShift;
   pickerHoursByShift: PickerHoursByShift;
@@ -265,7 +268,7 @@ export function ShiftsTable({
               )}
               {isOpen && (
                 <div className="record-card-details">
-                  <ShiftDetails units={units} pickerNames={pickerNamesByShift[row.id] ?? []} totalPickers={pickers.length} pickerHours={pickerHoursByShift[row.id] ?? []} unitRates={unitRatesByField[row.plantation_field_id] ?? {}} vehicles={vehiclesByShift[row.id] ?? []} notes={row.notes} plannedStart={row.start_time} plannedEnd={row.end_time} teamLeaderDetails={row.team_leader_details} completedEditButton={!readOnly && row.status === "COMPLETED" ? <CompletedEditButton row={row} csrf={csrf} pickers={pickers} farms={farms} plantationFieldsByFarm={plantationFieldsByFarm} pickerIdsByShift={pickerIdsByShift} vehicleIdsByShift={vehicleIdsByShift} unitsByShift={unitsByShift} personalGoalUnitsByShift={personalGoalUnitsByShift} /> : undefined} />
+                  <ShiftDetails units={units} pickerNames={pickerNamesByShift[row.id] ?? []} totalPickers={pickers.length} pickerHours={pickerHoursByShift[row.id] ?? []} unitRates={unitRatesByField[row.plantation_field_id] ?? {}} companyRates={companyRatesByField[row.plantation_field_id] ?? {}} vehicles={vehiclesByShift[row.id] ?? []} notes={row.notes} plannedStart={row.start_time} plannedEnd={row.end_time} teamLeaderDetails={row.team_leader_details} completedEditButton={!readOnly && row.status === "COMPLETED" ? <CompletedEditButton row={row} csrf={csrf} pickers={pickers} farms={farms} plantationFieldsByFarm={plantationFieldsByFarm} pickerIdsByShift={pickerIdsByShift} vehicleIdsByShift={vehicleIdsByShift} unitsByShift={unitsByShift} personalGoalUnitsByShift={personalGoalUnitsByShift} /> : undefined} />
                 </div>
               )}
             </article>
@@ -321,7 +324,7 @@ export function ShiftsTable({
                   {isOpen && (
                     <tr className="worker-expand-row">
                       <td colSpan={8}>
-                        <ShiftDetails units={units} pickerNames={pickerNamesByShift[row.id] ?? []} totalPickers={pickers.length} pickerHours={pickerHoursByShift[row.id] ?? []} unitRates={unitRatesByField[row.plantation_field_id] ?? {}} vehicles={vehiclesByShift[row.id] ?? []} notes={row.notes} plannedStart={row.start_time} plannedEnd={row.end_time} teamLeaderDetails={row.team_leader_details} completedEditButton={!readOnly && row.status === "COMPLETED" ? <CompletedEditButton row={row} csrf={csrf} pickers={pickers} farms={farms} plantationFieldsByFarm={plantationFieldsByFarm} pickerIdsByShift={pickerIdsByShift} vehicleIdsByShift={vehicleIdsByShift} unitsByShift={unitsByShift} personalGoalUnitsByShift={personalGoalUnitsByShift} /> : undefined} />
+                        <ShiftDetails units={units} pickerNames={pickerNamesByShift[row.id] ?? []} totalPickers={pickers.length} pickerHours={pickerHoursByShift[row.id] ?? []} unitRates={unitRatesByField[row.plantation_field_id] ?? {}} companyRates={companyRatesByField[row.plantation_field_id] ?? {}} vehicles={vehiclesByShift[row.id] ?? []} notes={row.notes} plannedStart={row.start_time} plannedEnd={row.end_time} teamLeaderDetails={row.team_leader_details} completedEditButton={!readOnly && row.status === "COMPLETED" ? <CompletedEditButton row={row} csrf={csrf} pickers={pickers} farms={farms} plantationFieldsByFarm={plantationFieldsByFarm} pickerIdsByShift={pickerIdsByShift} vehicleIdsByShift={vehicleIdsByShift} unitsByShift={unitsByShift} personalGoalUnitsByShift={personalGoalUnitsByShift} /> : undefined} />
                       </td>
                     </tr>
                   )}
@@ -431,7 +434,7 @@ function CompletedEditButton({
   );
 }
 
-function ShiftDetails({ units, pickerNames, totalPickers, pickerHours, unitRates, vehicles, notes, plannedStart, plannedEnd, teamLeaderDetails, completedEditButton }: { units: UnitInfo[]; pickerNames: string[]; totalPickers: number; pickerHours: Array<{ name: string; startTime: string | null; endTime: string | null; selfReportedAt?: string | null; quantities: Array<{ unit: Unit; quantity: number }> }>; unitRates: Partial<Record<Unit, UnitPricing>>; vehicles: Array<{ number: string; name: string }>; notes: string; plannedStart: string; plannedEnd: string; teamLeaderDetails: string; completedEditButton?: React.ReactNode }) {
+function ShiftDetails({ units, pickerNames, totalPickers, pickerHours, unitRates, companyRates, vehicles, notes, plannedStart, plannedEnd, teamLeaderDetails, completedEditButton }: { units: UnitInfo[]; pickerNames: string[]; totalPickers: number; pickerHours: Array<{ name: string; startTime: string | null; endTime: string | null; selfReportedAt?: string | null; quantities: Array<{ unit: Unit; quantity: number }> }>; unitRates: Partial<Record<Unit, UnitPricing>>; companyRates: Partial<Record<Unit, number>>; vehicles: Array<{ number: string; name: string }>; notes: string; plannedStart: string; plannedEnd: string; teamLeaderDetails: string; completedEditButton?: React.ReactNode }) {
   return (
     <div className="sub-tables">
       <div className="stack">
@@ -440,6 +443,7 @@ function ShiftDetails({ units, pickerNames, totalPickers, pickerHours, unitRates
           <ul>{units.map(u => <li key={u.unit}><span dir="ltr" className="ltr-field">{u.produced ?? "—"}/{u.goal}</span> {UNIT_LABEL[u.unit]}</li>)}</ul>
         )}
       </div>
+      <CompanyRevenue units={units} companyRates={companyRates} />
       <div className="stack">
         <h3>קוטפים משובצים</h3>
         <div className="worker-assignment">
@@ -651,5 +655,43 @@ function CompleteShiftButton({ csrf, id, units, workerTotals }: { csrf: string; 
         </Modal>
       )}
     </>
+  );
+}
+
+// הכנסת החברה מהמשמרת: התוצאה הסופית שהמנהל הזין בסיום המשמרת × הכנסת החברה ליחידה בחלקה
+function CompanyRevenue({ units, companyRates }: { units: UnitInfo[]; companyRates: Partial<Record<Unit, number>> }) {
+  const finals = units.filter(u => u.produced != null);
+  const lines = finals.map(u => {
+    const rate = companyRates[u.unit];
+    return { unit: u.unit, quantity: u.produced!, rate, amount: rate != null ? rate * u.produced! : null };
+  });
+  const total = lines.reduce((sum, l) => sum + (l.amount ?? 0), 0);
+  return (
+    <div className="stack">
+      <h3>הכנסת החברה</h3>
+      {finals.length === 0 ? <p className="muted">תחושב לאחר הזנת התוצאה הסופית בסיום המשמרת</p> : (
+        <div className="table-wrap">
+          <table className="table">
+            <thead>
+              <tr><th>יחידה</th><th>תוצאה סופית</th><th>הכנסה ליחידה</th><th>סה&quot;כ</th></tr>
+            </thead>
+            <tbody>
+              {lines.map(l => (
+                <tr key={l.unit}>
+                  <td>{UNIT_LABEL[l.unit]}</td>
+                  <td><span dir="ltr" className="ltr-field">{l.quantity}</span></td>
+                  <td>{l.rate != null ? formatMoney(l.rate) : <span className="muted" title="לא הוגדרה הכנסת החברה ליחידה זו בחלקה">—</span>}</td>
+                  <td>{l.amount != null ? formatMoney(l.amount) : "—"}</td>
+                </tr>
+              ))}
+            </tbody>
+            <tfoot>
+              <tr className="totals-row"><td colSpan={3}>סה&quot;כ הכנסת החברה</td><td>{formatMoney(total)}</td></tr>
+            </tfoot>
+          </table>
+        </div>
+      )}
+      {lines.some(l => l.rate == null) && <p className="muted">ליחידות ללא &quot;הכנסת החברה ליחידה&quot; בחלקה אין הכנסה בחישוב — ניתן להגדיר אותה בעמוד ניהול חקלאים.</p>}
+    </div>
   );
 }
