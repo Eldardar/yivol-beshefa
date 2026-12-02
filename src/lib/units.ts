@@ -11,6 +11,10 @@ export const UNIT_LABEL: Record<Unit, string> = {
   OTHER: "אחר"
 };
 
+// יחידות שנספרות במספרים שלמים — בהן "מעל 3" זהה ל־"4 ומעלה", ולכן מדרגות מוצגות לפי הכמות הראשונה שבהן
+export const COUNT_UNITS: readonly Unit[] = ["DOLAV", "CRATE_SMALL", "CRATE_LARGE", "BUCKET", "BAG"];
+export const isCountUnit = (unit: Unit) => COUNT_UNITS.includes(unit);
+
 export const REPORT_UNITS = UNITS.filter((u) => u !== "KG");
 
 // Units a shift's end-of-shift report may use: the units the admin allowed for pickers' personal goals, in canonical order.

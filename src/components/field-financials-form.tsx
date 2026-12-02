@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { UNITS, UNIT_LABEL, type Unit } from "@/lib/units";
+import { UNITS, UNIT_LABEL, isCountUnit, type Unit } from "@/lib/units";
 import { priceDrops, unitAmount, type PriceTier } from "@/lib/pricing";
 import { formatMoney } from "@/lib/format";
 import { AlertTriangleIcon, PlusIcon, TrashIcon } from "./icons";
@@ -175,6 +175,10 @@ function TierEditor({ unit, baseRate, tiers, onChange, onAdd, onRemove }: {
   const unitLabel = UNIT_LABEL[unit];
   const drops = base > 0 ? priceDrops(pricing) : [];
   const qty = (value: number) => value.toLocaleString("he-IL", { maximumFractionDigits: 2 });
+  // ביחידות שנספרות בשלמים המדרגה מוצגת לפי הכמות הראשונה שבה ("מ־4"), ונשמרת כסף שמעליו היא חלה (3)
+  const countUnit = isCountUnit(unit);
+  const fromQuantity = (above: string) => (above === "" ? "" : String(Number(above) + 1));
+  const aboveFromQuantity = (from: string) => (from === "" ? "" : String(Number(from) - 1));
 
   return (
     <div className="tier-panel">
@@ -201,16 +205,16 @@ function TierEditor({ unit, baseRate, tiers, onChange, onAdd, onRemove }: {
         {tiers.map((tier, i) => (
           <div className="tier-row" role="row" key={i}>
             <span role="cell" className="tier-range">
-              <span>מעל</span>
+              <span>{countUnit ? "מ־" : "מעל"}</span>
               <input
                 className="input"
                 type="number"
-                min="0"
-                step="any"
-                inputMode="decimal"
-                value={tier.aboveQuantity}
-                onChange={e => onChange(i, { aboveQuantity: e.target.value })}
-                aria-label={`מדרגה ${i + 1}: מעל כמות`}
+                min={countUnit ? "1" : "0"}
+                step={countUnit ? "1" : "any"}
+                inputMode={countUnit ? "numeric" : "decimal"}
+                value={countUnit ? fromQuantity(tier.aboveQuantity) : tier.aboveQuantity}
+                onChange={e => onChange(i, { aboveQuantity: countUnit ? aboveFromQuantity(e.target.value) : e.target.value })}
+                aria-label={countUnit ? `מדרגה ${i + 1}: מכמות` : `מדרגה ${i + 1}: מעל כמות`}
               />
               <span>עד</span>
               <input

@@ -5,11 +5,13 @@ import { formatHebrewDate, jerusalemDate, jerusalemInstant } from "@/lib/dates";
 import { MapPinIcon, TruckIcon } from "@/components/icons";
 import { WorkerGoalButton } from "@/components/worker-goal-button";
 import { ShiftCoworkers } from "@/components/shift-coworkers";
-import type { Unit } from "@/lib/units";
+import { UNIT_LABEL, isCountUnit, shiftReportUnits, type Unit } from "@/lib/units";
+import { buildUnitPricingByField, type UnitPricing } from "@/lib/pricing";
+import { formatMoney } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
 
-type AssignmentRow = { id: number; date: string; start_time: string; end_time: string; leader_id: number | null; farm: string; address: string; navigation_link: string | null; fruit_type: string; vehicles: string | null; reported: number };
+type AssignmentRow = { id: number; field_id: number; date: string; start_time: string; end_time: string; leader_id: number | null; farm: string; address: string; navigation_link: string | null; fruit_type: string; vehicles: string | null; reported: number };
 
 export default async function Assignments() {
   const user = await requireUser();
@@ -19,7 +21,7 @@ export default async function Assignments() {
   const csrf = await csrfValue();
   const rows = db()
     .prepare(
-      `SELECT s.id,s.date,s.start_time,s.end_time,s.leader_id,f.name farm,f.address,f.navigation_link,pf.fruit_type,GROUP_CONCAT(v.name,', ') vehicles,
+      `SELECT s.id,s.plantation_field_id field_id,s.date,s.start_time,s.end_time,s.leader_id,f.name farm,f.address,f.navigation_link,pf.fruit_type,GROUP_CONCAT(v.name,', ') vehicles,
        EXISTS(SELECT 1 FROM audit_events WHERE actor_id=sp.user_id AND action='SELF_REPORT' AND entity_type='SHIFT' AND entity_id=s.id) reported
        FROM shift_pickers sp
        JOIN shifts s ON s.id=sp.shift_id
@@ -46,6 +48,15 @@ export default async function Assignments() {
     arr.push(r.unit);
     allowedUnitsByShift.set(r.shift_id, arr);
   }
+
+  const fieldIds = [...new Set(rows.map(x => x.field_id))];
+  const pricingByField = buildUnitPricingByField(
+    fieldIds.length
+      ? (db()
+          .prepare(`SELECT field_id,unit,rate_nis,tiers FROM field_unit_rates WHERE field_id IN (${fieldIds.map(() => "?").join(",")})`)
+          .all(...fieldIds) as Array<{ field_id: number; unit: Unit; rate_nis: number; tiers: string | null }>)
+      : []
+  );
 
   const coworkerRows = rows.length
     ? (db()
@@ -74,6 +85,7 @@ export default async function Assignments() {
             <h2>{formatHebrewDate(x.date)} · {x.farm}</h2>
             <p className="muted inline-icon-text"><MapPinIcon size={16} /><span>{x.fruit_type} · {x.address}</span></p>
             {x.vehicles && <p className="muted inline-icon-text"><TruckIcon size={16} /><span>{x.vehicles}</span></p>}
+            <FieldPay pricing={pricingByField[x.field_id] ?? {}} units={shiftReportUnits(allowedUnitsByShift.get(x.id) ?? [])} />
             <div className="row">
               {x.navigation_link && <a className="btn secondary" rel="noreferrer" target="_blank" href={x.navigation_link}>ניווט</a>}
               {x.leader_id === user.id && (
@@ -98,5 +110,45 @@ export default async function Assignments() {
         {rows.length === 0 && <p className="card muted">אין משמרות פעילות.</p>}
       </div>
     </AppShell>
+  );
+}
+
+// שיטת התגמול של החלקה, רק ליחידות המידה שהוגדרו ליעד אישי במשמרת: תעריף בסיס לכל יחידה, ומדרגות (אם יש) — כולל האם המדרגה חלה על כל הכמות
+function FieldPay({ pricing, units: shiftUnits }: { pricing: Partial<Record<Unit, UnitPricing>>; units: readonly Unit[] }) {
+  const units = shiftUnits.filter(u => pricing[u]);
+  if (units.length === 0) return null;
+  const per = (unit: Unit) => (unit === "HOURS" ? "לשעה" : "ליחידה");
+  return (
+    <div className="field-pay">
+      <p className="muted">שיטת תגמול:</p>
+      <ul>
+        {units.map(unit => {
+          const p = pricing[unit]!;
+          const tiers = [...p.tiers].sort((a, b) => a.aboveQuantity - b.aboveQuantity);
+          return (
+            <li key={unit}>
+              {tiers.length === 0 ? (
+                <><strong>{UNIT_LABEL[unit]}</strong>: {formatMoney(p.rateNis)} {per(unit)}</>
+              ) : (
+                <>
+                  <strong>{UNIT_LABEL[unit]}</strong>:
+                  <ul className="field-pay-tiers">
+                    <li>עד <span dir="ltr">{tiers[0]!.aboveQuantity.toLocaleString("he-IL")}</span>: {formatMoney(p.rateNis)} {per(unit)}</li>
+                    {tiers.map(t => (
+                      <li key={t.aboveQuantity}>
+                        {isCountUnit(unit)
+                          ? <><span dir="ltr">{(t.aboveQuantity + 1).toLocaleString("he-IL")}</span> ומעלה</>
+                          : <>מעל <span dir="ltr">{t.aboveQuantity.toLocaleString("he-IL")}</span></>}: {formatMoney(t.rateNis)} {per(unit)}
+                        {t.appliesToAll && " (על כל הכמות)"}
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </div>
   );
 }

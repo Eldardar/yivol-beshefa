@@ -4,7 +4,6 @@ import { formatHebrewShortDate, jerusalemDate } from "@/lib/dates";
 import { PERIOD_VIEWS, resolvePeriod, type PeriodQuery } from "@/lib/period";
 import { UNIT_LABEL, type Unit } from "@/lib/units";
 import { PeriodControl, PeriodTabs } from "@/components/period-nav";
-import { WorkerEarningsChart, type EarningsPoint } from "@/components/worker-earnings-chart";
 import { formatMoney } from "@/lib/format";
 import { paidHours } from "@/lib/hours";
 
@@ -42,35 +41,6 @@ export default async function History({ searchParams }: { searchParams: Promise<
        ORDER BY s.date DESC`
     )
     .all(user.id, today, rangeStart, rangeEnd) as HistoryRow[];
-
-  // גרף ההכנסות המצטברות מוצג רק בתצוגה החודשית: עד היום בחודש הנוכחי, כל החודש בחודש שעבר
-  let earningsChart: { points: EarningsPoint[]; scaleMax: number } | null = null;
-  if (period.view === "month" && period.range.start && period.range.start <= today) {
-    const monthKey = period.range.start.slice(0, 7);
-    const lastDay = today.startsWith(monthKey) ? Number(today.slice(8, 10)) : new Date(Date.UTC(period.year, period.month, 0)).getUTCDate();
-    const monthlyEarningsRows = db()
-      .prepare(
-        `SELECT s.date date, SUM(unit_amount(q.quantity, r.rate_nis, r.tiers)) amount FROM shift_pickers sp
-         JOIN shifts s ON s.id=sp.shift_id
-         JOIN quantities q ON q.shift_id=s.id AND q.user_id=sp.user_id
-         JOIN field_unit_rates r ON r.field_id=s.plantation_field_id AND r.unit=q.unit
-         WHERE sp.user_id=? AND s.status IN ('PUBLISHED','COMPLETED') AND s.date<=?
-         GROUP BY s.date`
-      )
-      .all(user.id, today) as Array<{ date: string; amount: number }>;
-    const earningsByDay = new Map(monthlyEarningsRows.filter(r => r.date.startsWith(monthKey)).map(r => [Number(r.date.slice(8, 10)), r.amount]));
-    const points: EarningsPoint[] = [];
-    let cumulativeEarnings = 0;
-    for (let day = 1; day <= lastDay; day++) {
-      cumulativeEarnings += earningsByDay.get(day) ?? 0;
-      points.push({ day, total: cumulativeEarnings, hasShift: earningsByDay.has(day) });
-    }
-    // הסקאלה נקבעת לפי החודש הטוב ביותר, כדי שהגרף לא יחשוף סכומים מדויקים
-    const monthTotals = new Map<string, number>();
-    for (const r of monthlyEarningsRows) monthTotals.set(r.date.slice(0, 7), (monthTotals.get(r.date.slice(0, 7)) ?? 0) + r.amount);
-    const bestMonth = Math.max(0, ...monthTotals.values());
-    earningsChart = { points, scaleMax: Math.max(bestMonth, cumulativeEarnings, 1) * 1.15 };
-  }
 
   const quantityRows = db().prepare("SELECT shift_id,quantity,unit FROM quantities WHERE user_id=?").all(user.id) as Array<{ shift_id: number; quantity: number; unit: Unit }>;
   const quantitiesByShift = new Map<number, Array<{ quantity: number; unit: Unit }>>();
@@ -127,7 +97,6 @@ export default async function History({ searchParams }: { searchParams: Promise<
       <div className="table-toolbar">
         <PeriodControl period={period} basePath={BASE} />
       </div>
-      {earningsChart?.points.some(p => p.hasShift) && <WorkerEarningsChart points={earningsChart.points} scaleMax={earningsChart.scaleMax} />}
       {saved && <p className="alert" role="status">הדיווח נשמר</p>}
       {error && <p className="alert" role="alert">{error}</p>}
 
