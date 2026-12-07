@@ -32,7 +32,7 @@ export default async function FarmersPage({ searchParams }: { searchParams: Form
       <section className="s-section s-tone-forest" aria-labelledby="approach">
         <div className="s-wrap s-split">
           <div className="s-split__media s-unveil">
-            <SitePhoto photo={{ alt: "צוות בשטח עם חקלאי", brief: "החקלאי וראש הצוות מתכננים יחד בשטח, מבט על השורות", tone: "olive" }} ratio="4 / 5" sizes="(min-width: 900px) 58vw, 100vw" />
+            <SitePhoto photo={{ src: "/site/farmers-orchard.webp", alt: "פומלות ירוקות על העץ בפרדס", brief: "החקלאי וראש הצוות מתכננים יחד בשטח, מבט על השורות", tone: "olive" }} ratio="4 / 5" sizes="(min-width: 900px) 58vw, 100vw" />
           </div>
           <div className="s-split__text" style={{ display: "grid", gap: "2rem" }}>
             <p id="approach" className="s-eyebrow">{p.approach.eyebrow}</p>
@@ -46,10 +46,6 @@ export default async function FarmersPage({ searchParams }: { searchParams: Form
             </ol>
           </div>
         </div>
-      </section>
-
-      <section className="s-section s-section--tight" aria-label="שותפים">
-        <div className="s-wrap"><span className="s-todo">{p.proofTodo}</span></div>
       </section>
 
       <section id="inquiry" className="s-section s-tone-sand" aria-labelledby="inquiry-title" style={{ scrollMarginBlockStart: "5rem" }}>

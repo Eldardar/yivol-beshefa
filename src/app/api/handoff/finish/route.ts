@@ -3,6 +3,7 @@ import { AuthService } from "@/lib/services/auth";
 import { db } from "@/lib/server";
 import { escapeHtml } from "@/lib/http";
 import { MOVED_COOKIE, safeNextPath } from "@/lib/domain-move";
+import { sessionCookieOptions } from "@/lib/session-cookie";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -22,8 +23,7 @@ export async function GET(req: Request) {
   );
   const secure = process.env.NODE_ENV === "production";
   if (session) {
-    const maxAge = Math.max(0, Math.floor((Date.parse(session.expires) - Date.now()) / 1000));
-    const cookie = { httpOnly: true, secure, sameSite: "strict" as const, path: "/", maxAge };
+    const cookie = sessionCookieOptions();
     res.cookies.set("yivol_session", session.token, cookie);
     res.cookies.set("yivol_csrf", session.csrf, cookie);
   }

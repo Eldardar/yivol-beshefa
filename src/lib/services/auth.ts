@@ -1,6 +1,7 @@
 import type Database from "better-sqlite3";
 import { createSessionToken, hashPassword, hashToken, normalizeEmail, verifyPassword } from "@/lib/security";
 import { timingSafeEqual } from "node:crypto";
+import { SESSION_COOKIE_MAX_AGE } from "@/lib/session-cookie";
 
 const GENERIC_ERROR="פרטי ההתחברות שגויים";
 const LIMIT=5,MAX_IN_FLIGHT=8,WINDOW_MS=15*60_000,MAX_KEYS=10_000;
@@ -8,6 +9,11 @@ type Attempts={failures:number;inFlight:number;resetAt:number};
 type LimitKey={key:string;failureLimit:number;inFlightLimit:number;clearOnSuccess:boolean;trackFailures?:boolean};
 const attempts=new Map<string,Attempts>();
 let dummyHashPromise:Promise<string>|undefined;
+// Workers stay signed in on their phones: their session lasts 60 days and starts over whenever they use the app.
+// Admins keep a fixed 7-day session.
+const DAY_MS=24*60*60_000;
+export const WORKER_SESSION_MS=SESSION_COOKIE_MAX_AGE*1000,ADMIN_SESSION_MS=7*DAY_MS;
+export const sessionLength=(role:"ADMIN"|"PICKER")=>role==="PICKER"?WORKER_SESSION_MS:ADMIN_SESSION_MS;
 export type SessionUser={id:number;email:string;name:string;role:"ADMIN"|"PICKER";mustChangePassword:boolean};
 const globalKdfKey=():LimitKey=>({key:"global",failureLimit:Number.POSITIVE_INFINITY,inFlightLimit:MAX_IN_FLIGHT,clearOnSuccess:false,trackFailures:false});
 
@@ -33,12 +39,15 @@ export class AuthService{
    const valid=await verifyPassword(password,row?.password_hash??await this.getDummyHash());
    // חשבון שנרשם בעצמו וממתין לאימות/אישור מקבל הפעלה, אך authenticate() חוסם אותו; הוא רואה רק את עמוד ההמתנה
    if(!row||!valid||(!row.active&&!row.signup_pending))throw new Error(GENERIC_ERROR);
-   const token=createSessionToken(),csrf=createSessionToken(),expires=new Date(now+7*24*60*60_000).toISOString();
+   const token=createSessionToken(),csrf=createSessionToken(),expires=new Date(now+sessionLength(row.role)).toISOString();
    this.db.transaction(()=>{this.db.prepare("DELETE FROM sessions WHERE expires_at <= ?").run(new Date(now).toISOString());this.db.prepare("INSERT INTO sessions(user_id,token_hash,expires_at,csrf_hash) VALUES(?,?,?,?)").run(row.id,hashToken(token),expires,hashToken(csrf));})();succeeded=true;
    return {token,csrf,expires,user:{id:row.id,email:row.email,name:row.name,role:row.role,mustChangePassword:Boolean(row.must_change_password)}};
   }finally{finish(keys,!succeeded);}
  }
- authenticate(token:string|undefined):SessionUser|undefined{if(!token)return undefined;const row=this.db.prepare(`SELECT u.id,u.email,u.name,u.role,u.must_change_password FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>? AND u.active=1`).get(hashToken(token),new Date().toISOString()) as {id:number;email:string;name:string;role:"ADMIN"|"PICKER";must_change_password:number}|undefined;return row?{id:row.id,email:row.email,name:row.name,role:row.role,mustChangePassword:Boolean(row.must_change_password)}:undefined;}
+ authenticate(token:string|undefined,now=Date.now()):SessionUser|undefined{if(!token)return undefined;const tokenHash=hashToken(token);const row=this.db.prepare(`SELECT u.id,u.email,u.name,u.role,u.must_change_password,s.expires_at FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>? AND u.active=1`).get(tokenHash,new Date(now).toISOString()) as {id:number;email:string;name:string;role:"ADMIN"|"PICKER";must_change_password:number;expires_at:string}|undefined;
+  // A worker's session starts over when used (at most once a day, to spare writes).
+  if(row?.role==="PICKER"&&Date.parse(row.expires_at)<now+WORKER_SESSION_MS-DAY_MS)this.db.prepare("UPDATE sessions SET expires_at=? WHERE token_hash=?").run(new Date(now+WORKER_SESSION_MS).toISOString(),tokenHash);
+  return row?{id:row.id,email:row.email,name:row.name,role:row.role,mustChangePassword:Boolean(row.must_change_password)}:undefined;}
  /** הפעלה של חשבון בהרשמה עצמית שעדיין ממתין לאימות דוא״ל או לאישור מנהל. משמש רק את עמוד ההמתנה. */
  authenticatePending(token:string|undefined):{id:number;email:string;name:string}|undefined{if(!token)return undefined;return this.db.prepare(`SELECT u.id,u.email,u.name FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>? AND u.active=0 AND u.signup_pending=1`).get(hashToken(token),new Date().toISOString()) as {id:number;email:string;name:string}|undefined;}
  assertCsrf(token:string,csrf:string):void{const row=this.db.prepare("SELECT csrf_hash FROM sessions WHERE token_hash=? AND expires_at>?").get(hashToken(token),new Date().toISOString()) as {csrf_hash:string}|undefined;const supplied=Buffer.from(hashToken(csrf),"hex"),expected=row?Buffer.from(row.csrf_hash,"hex"):Buffer.alloc(32);if(!row||supplied.length!==expected.length||!timingSafeEqual(supplied,expected))throw new Error("בקשה לא תקינה");}

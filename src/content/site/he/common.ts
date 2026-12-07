@@ -1,7 +1,6 @@
 import type { NavItem, Region } from "../types";
 
 export const nav: NavItem[] = [
-  { href: "/story", label: "הסיפור שלנו" },
   { href: "/communities", label: "קהילות עובדי האדמה" },
   { href: "/farmers", label: "לחקלאים" },
   { href: "/technology", label: "טכנולוגיה וחדשנות" },

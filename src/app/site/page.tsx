@@ -74,7 +74,6 @@ export default function SiteHome() {
               <p className="s-eyebrow">{h.values.eyebrow}</p>
               <h2 id="values-title" className="s-h2">{h.values.title}</h2>
             </div>
-            <Link href={sitePath("/story")} className="s-link">{h.values.link} <Arrow /></Link>
           </div>
           <ol className="s-numbered">
             {c.values.map((value, i) => (

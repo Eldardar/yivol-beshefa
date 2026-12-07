@@ -15,11 +15,11 @@ describe("hostname split", () => {
   it("is off until both origins are set, and site links then use the internal prefix", () => {
     delete process.env.APP_ORIGIN; delete process.env.PUBLIC_ORIGIN; process.env.SITE_ORIGIN = "https://example.org";
     expect(hostSplit()).toBeUndefined();
-    expect(sitePath("/story")).toBe("/site/story");
+    expect(sitePath("/farmers")).toBe("/site/farmers");
     expect(sitePath("/")).toBe("/site");
     process.env.APP_ORIGIN = "https://app.example.org";
     expect(hostSplit()).toEqual({ app: "https://app.example.org", site: "https://example.org" });
-    expect(sitePath("/story")).toBe("/story");
+    expect(sitePath("/farmers")).toBe("/farmers");
   });
 
   it("still honours the old PUBLIC_ORIGIN name for the platform", () => {
@@ -30,7 +30,7 @@ describe("hostname split", () => {
   it("matches site paths exactly or by segment, never by prefix", () => {
     expect(isSitePath("/")).toBe(true);
     expect(isSitePath("/communities/north")).toBe(true);
-    expect(isSitePath("/storyline")).toBe(false);
+    expect(isSitePath("/farmersmarket")).toBe(false);
     expect(isSitePath("/login")).toBe(false);
     expect(isSharedPath("/api/public/inquiries")).toBe(true);
     expect(isSharedPath("/api/login")).toBe(false);

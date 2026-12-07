@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@/lib/server";
 import { AuthService } from "@/lib/services/auth";
+import { sessionCookieOptions } from "@/lib/session-cookie";
 import { SignupService } from "@/lib/services/signup";
 import { isSameSite, requestBodyIssue, requestUrl, trustedClientIp } from "@/lib/http";
 import { selfSignupSchema } from "@/lib/schemas";
@@ -34,7 +35,7 @@ export async function POST(req: Request) {
     const session = await new AuthService(database).login(input.email, input.password, trustedClientIp(req)).catch(() => undefined);
     if (!session) return NextResponse.redirect(requestUrl("/login?registered=1", req), 303);
     const response = NextResponse.redirect(requestUrl("/pending", req), 303);
-    const cookie = { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "strict" as const, path: "/", maxAge: 604800 };
+    const cookie = sessionCookieOptions();
     response.cookies.set("yivol_session", session.token, cookie);
     response.cookies.set("yivol_csrf", session.csrf, cookie);
     return response;

@@ -7,7 +7,7 @@ export const whatsAppTopics = ["work", "farmer", "partner", "products", "guest",
 export type WhatsAppTopic = (typeof whatsAppTopics)[number];
 
 /** Site sections, keyed by the first path segment ("" is the home page). */
-export type WhatsAppPage = "" | "story" | "communities" | "farmers" | "technology" | "experiences" | "join" | "contact";
+export type WhatsAppPage = "" | "communities" | "farmers" | "technology" | "experiences" | "join" | "contact";
 
 export const whatsapp = {
   number: "972533003944",
@@ -16,7 +16,6 @@ export const whatsapp = {
   /** Opening line when the visitor skips the questions; `{community}` is filled on a community page. */
   pageMessages: {
     "": "שלום, הגעתי מהאתר של יבול בשפע ואשמח לשמוע עוד.",
-    story: "שלום, קראתי את הסיפור שלכם באתר ואשמח לשמוע עוד.",
     communities: "שלום, אני מתעניין/ת בקהילות עובדי האדמה ואשמח לשמוע עוד.",
     community: "שלום, אני מתעניין/ת בקהילה {community} ואשמח לשמוע עוד.",
     farmers: "שלום, אני חקלאי/ת ואשמח לשמוע איך תוכלו לעזור למשק שלי.",

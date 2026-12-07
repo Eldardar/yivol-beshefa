@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { SITE_PREFIX, hostSplit, isSharedPath, isSitePath } from "@/lib/hosts";
 import { HANDOFF_NEXT_HEADER, canonicalOrigin, isLegacyHost, requestHost } from "@/lib/domain-move";
 import { escapeHtml } from "@/lib/http";
+import { sessionCookieOptions } from "@/lib/session-cookie";
 
 // Routes each request by the hostname it arrived on (see src/lib/hosts.ts and src/lib/domain-move.ts):
 // - public site (SITE_ORIGIN): its pages are rewritten to src/app/site/*; platform paths move to the platform's
@@ -15,6 +16,18 @@ import { escapeHtml } from "@/lib/http";
 const LEGACY_PASS_THROUGH = ["/_next/", "/sw.js", "/api/push/", "/api/version", "/api/handoff/", "/icons/", "/manifest.webmanifest", "/favicon.ico", "/logo.png", "/robots.txt", "/sitemap.xml"];
 
 export function proxy(req: NextRequest) {
+  const res = route(req);
+  // Workers' sessions start over whenever they use the app (src/lib/services/auth.ts), so their cookies do too.
+  // Only on page loads that pass through: never on redirects, and never on posts, which may be the ones that log out.
+  const session = req.cookies.get("yivol_session")?.value, csrf = req.cookies.get("yivol_csrf")?.value;
+  if (session && csrf && req.method === "GET" && req.headers.get("sec-fetch-dest") === "document" && res.headers.get("x-middleware-next") === "1") {
+    res.cookies.set("yivol_session", session, sessionCookieOptions());
+    res.cookies.set("yivol_csrf", csrf, sessionCookieOptions());
+  }
+  return res;
+}
+
+function route(req: NextRequest) {
   const split = hostSplit();
   const hostname = requestHost(req.headers);
   const { pathname, search } = req.nextUrl;

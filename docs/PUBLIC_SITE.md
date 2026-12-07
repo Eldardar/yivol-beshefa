@@ -22,7 +22,7 @@ Local development: `SITE_ORIGIN=http://localhost:3000`, `APP_ORIGIN=http://app.l
 
 ## Structure
 
-- `src/app/site/` – pages: home, `story`, `communities` (+ `[slug]` template), `farmers`, `technology`, `experiences`, `join`, `contact`.
+- `src/app/site/` – pages: home, `communities` (+ `[slug]` template), `farmers`, `technology`, `experiences`, `join`, `contact`.
 - `src/app/site/site.css` – the website's design system, scoped under `.s-root` (never affects the platform). Tokens, type scale, tones, editorial layouts, forms, CSS-only motion.
 - `src/components/site/` – header (mobile menu with focus trap), footer, photo slots, community map, inquiry form, page head, drawn marks (arrow, wave, hero landscape).
 - `src/content/site/` – **all copy and content**, typed (`types.ts`), per locale (`he/`). This is the CMS-ready layer: replace the files with CMS/database queries returning the same shapes.
@@ -44,7 +44,7 @@ Local development: `SITE_ORIGIN=http://localhost:3000`, `APP_ORIGIN=http://app.l
 Search the content for `placeholder: true`, `[` brackets and `Todo` keys:
 
 - Communities: name, region/coordinates, crops, seasons, accommodation, lifestyle, positions, photos (`he/communities.ts`).
-- Founding story (`story.origins`), work conditions/pay/housing costs (`joinPage.conditionsTodo`), contact details (`contactPage.detailsTodo`), farmer partners/testimonials only with consent (`farmersPage.proofTodo`).
+- Work conditions/pay/housing costs (`joinPage.conditionsTodo`), contact details (`contactPage.detailsTodo`).
 - Events: `events` is empty; the experiences page shows an interest form until it is not.
 - Photography for every slot; an Open Graph image (currently the logo).
 
