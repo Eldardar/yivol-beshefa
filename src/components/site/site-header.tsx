@@ -12,11 +12,10 @@ type Props = {
   nav: NavItem[];
   join: NavItem;
   contact: NavItem;
-  staffLogin: NavItem;
   labels: { menu: string; closeMenu: string; skip: string };
 };
 
-export function SiteHeader({ brand, homeHref, nav, join, contact, staffLogin, labels }: Props) {
+export function SiteHeader({ brand, homeHref, nav, join, contact, labels }: Props) {
   const pathname = usePathname();
   // The menu is open only on the page it was opened on, so navigating closes it.
   const [openOn, setOpenOn] = useState<string | null>(null);
@@ -93,9 +92,6 @@ export function SiteHeader({ brand, homeHref, nav, join, contact, staffLogin, la
             ))}
           </ol>
         </nav>
-        <div className="s-wrap" style={{ paddingBlock: "1.5rem", borderBlockStart: "1px solid var(--s-line-on-dark)", fontSize: "0.9375rem" }}>
-          <a href={staffLogin.href}>{staffLogin.label}</a>
-        </div>
       </div>
     </>
   );

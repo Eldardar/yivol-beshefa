@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { SiteContent } from "@/content/site";
-import { appLink, sitePath } from "@/lib/hosts";
+import { sitePath } from "@/lib/hosts";
 import { Arrow } from "./marks";
 
 export function SiteFooter({ content }: { content: SiteContent }) {
@@ -32,7 +32,6 @@ export function SiteFooter({ content }: { content: SiteContent }) {
         </div>
         <div className="s-footer__base">
           <span>© {new Date().getFullYear()} {ui.footerNote}</span>
-          <a href={appLink("/login")}>{ui.staffLogin}</a>
         </div>
       </div>
     </footer>

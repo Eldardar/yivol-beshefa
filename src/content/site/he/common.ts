@@ -14,7 +14,6 @@ export const ui = {
   closeMenu: "סגירת התפריט",
   join: "הצטרפו אלינו",
   contact: "צרו קשר",
-  staffLogin: "כניסת צוות",
   photoPlaceholder: "תמונה תתווסף",
   todo: "ממתין לתוכן",
   footerColumns: { explore: "האתר", join: "להצטרף", talk: "לדבר איתנו" },

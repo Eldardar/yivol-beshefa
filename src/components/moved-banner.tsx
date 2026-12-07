@@ -6,13 +6,13 @@ import { MOVED_COOKIE } from "@/lib/domain-move";
 
 // Shown on the new domain to people who arrived from the old one (by bookmark, old home-screen icon or old notification).
 // The browser can't move a home-screen app or a push subscription between domains, so they have to re-add those once.
-// Opened from an icon added on this domain, the app runs standalone: they have re-added it, so the banner goes away for good.
-// (An old icon opens this domain in an in-app browser instead, which is not standalone.)
+// An icon added on this domain launches its start URL here ("/?source=pwa"): they have re-added it, so the banner goes
+// away for good. An old icon arrives through the handoff without that parameter (and may still run full-screen on iOS).
 export function MovedBanner({ host, showPushLink }: { host: string; showPushLink: boolean }) {
   const [open, setOpen] = useState(true);
   useEffect(() => {
     const standalone = window.matchMedia("(display-mode: standalone)").matches || (navigator as { standalone?: boolean }).standalone === true;
-    if (standalone) dismiss();
+    if (standalone && new URLSearchParams(window.location.search).get("source") === "pwa") dismiss();
   }, []);
   if (!open) return null;
   function dismiss() {
