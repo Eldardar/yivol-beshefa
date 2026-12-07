@@ -23,7 +23,7 @@ export async function POST(req: Request) {
     who = mask(email);
     const result = await new AuthService(db()).requestPasswordReset(email, trustedClientIp(req));
     if (!result) {
-      console.log(`[forgot-password] not sent to ${who}: no active account with this address`);
+      console.log(`[forgot-password] not sent to ${who}: no account with this address`);
     } else {
       const resetUrl = requestUrl(`/reset-password?token=${encodeURIComponent(result.token)}`, req).toString();
       await sendPasswordResetEmail(email, resetUrl)

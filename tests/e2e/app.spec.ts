@@ -218,3 +218,21 @@ test("החלפת סיסמה עצמאית מדף החשבון מחייבת סיס
 });
 
 test("API יצירת קוטף דוחה זיוף תפקיד מנהל",async({page,context},testInfo)=>{await login(page);await page.goto("/admin/users");const mobile=testInfo.project.name==="mobile",email=`forged-role-${mobile?"mobile":"desktop"}@example.com`,nationalId=mobile?"316250323":"316250315",csrf=await csrfToken(context);const result=await page.evaluate(async input=>{const response=await fetch("/api/admin/users",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(input)});return {status:response.status,body:await response.json()};},{csrf,name:"מנהל מזויף",email,phone:"0501112233",nationalId,notes:"",role:"ADMIN"});expect(result.status).toBe(400);expect(result.body.error).toBeTruthy();await page.reload();await expect(page.getByText(email,{exact:true})).toHaveCount(0);});
+
+test("משתמש מושבת שנכנס עם סיסמה נכונה רואה חלונית חשבון לא פעיל",async({page,context},testInfo)=>{
+ const mobile=testInfo.project.name==="mobile",suffix=mobile?"mobile":"desktop",name=`קוטף מושבת ${suffix}`,email=`inactive-${suffix}@example.com`,nationalId=mobile?"316250919":"316250901",knownPassword="Aa1!bcde";
+ await createPickerWithKnownPassword(page,context,name,email,"0506667777",nationalId,knownPassword);
+ await context.clearCookies();
+ const db=openDb(path.resolve("./data/e2e.sqlite"));db.prepare("UPDATE users SET active=0 WHERE email=?").run(email);db.close();
+
+ await page.goto("/login");await page.getByLabel("דוא״ל").fill(email);await page.getByLabel("סיסמה").fill("wrong-password");await page.getByRole("button",{name:"כניסה מאובטחת"}).click();
+ await expect(page.locator("p.alert[role=alert]")).toHaveText("פרטי ההתחברות שגויים");await expect(page.getByRole("dialog")).toHaveCount(0);
+
+ await page.getByLabel("דוא״ל").fill(email);await page.getByLabel("סיסמה").fill(knownPassword);await page.getByRole("button",{name:"כניסה מאובטחת"}).click();
+ const dialog=page.getByRole("dialog",{name:"החשבון אינו פעיל"});
+ await expect(dialog).toContainText("יש לפנות למנהל המערכת");
+ await dialog.getByRole("button",{name:"הבנתי"}).click();await expect(dialog).toBeHidden();await expect(page).toHaveURL(/\/login$/);
+
+ await page.goto("/forgot-password");await page.getByLabel("דוא״ל").fill(email);await page.getByRole("button",{name:"שליחת קישור לאיפוס"}).click();
+ await expect(page).toHaveURL(/\/forgot-password\?sent=1$/);
+});

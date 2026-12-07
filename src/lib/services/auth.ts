@@ -4,6 +4,8 @@ import { timingSafeEqual } from "node:crypto";
 import { SESSION_COOKIE_MAX_AGE } from "@/lib/session-cookie";
 
 const GENERIC_ERROR="פרטי ההתחברות שגויים";
+/** Right password, but an admin has disabled the account. Only reachable with the correct password, so it reveals nothing to a guesser. */
+export class InactiveAccountError extends Error{constructor(){super("החשבון אינו פעיל");this.name="InactiveAccountError";}}
 const LIMIT=5,MAX_IN_FLIGHT=8,WINDOW_MS=15*60_000,MAX_KEYS=10_000;
 type Attempts={failures:number;inFlight:number;resetAt:number};
 type LimitKey={key:string;failureLimit:number;inFlightLimit:number;clearOnSuccess:boolean;trackFailures?:boolean};
@@ -38,7 +40,9 @@ export class AuthService{
    const row=this.db.prepare("SELECT id,email,name,role,password_hash,active,must_change_password,signup_pending FROM users WHERE email=?").get(email) as {id:number;email:string;name:string;role:"ADMIN"|"PICKER";password_hash:string;active:number;must_change_password:number;signup_pending:number}|undefined;
    const valid=await verifyPassword(password,row?.password_hash??await this.getDummyHash());
    // חשבון שנרשם בעצמו וממתין לאימות/אישור מקבל הפעלה, אך authenticate() חוסם אותו; הוא רואה רק את עמוד ההמתנה
-   if(!row||!valid||(!row.active&&!row.signup_pending))throw new Error(GENERIC_ERROR);
+   if(!row||!valid)throw new Error(GENERIC_ERROR);
+   // The password was right, so this doesn't count as a failed attempt; the user is told to contact an admin.
+   if(!row.active&&!row.signup_pending){succeeded=true;throw new InactiveAccountError();}
    const token=createSessionToken(),csrf=createSessionToken(),expires=new Date(now+sessionLength(row.role)).toISOString();
    this.db.transaction(()=>{this.db.prepare("DELETE FROM sessions WHERE expires_at <= ?").run(new Date(now).toISOString());this.db.prepare("INSERT INTO sessions(user_id,token_hash,expires_at,csrf_hash) VALUES(?,?,?,?)").run(row.id,hashToken(token),expires,hashToken(csrf));})();succeeded=true;
    return {token,csrf,expires,user:{id:row.id,email:row.email,name:row.name,role:row.role,mustChangePassword:Boolean(row.must_change_password)}};
@@ -58,7 +62,8 @@ export class AuthService{
   const keys:LimitKey[]=[{key:`reset:${email}`,failureLimit:LIMIT,inFlightLimit:LIMIT,clearOnSuccess:false},...(ip?[{key:`reset-ip:${ip}`,failureLimit:LIMIT,inFlightLimit:LIMIT,clearOnSuccess:false}]:[]),globalKdfKey()];
   reserve(keys,now);
   try{
-   const row=this.db.prepare("SELECT id FROM users WHERE email=? AND (active=1 OR signup_pending=1)").get(email) as {id:number}|undefined;
+   // Disabled users can reset their password too; it doesn't reactivate them — login still stops them.
+   const row=this.db.prepare("SELECT id FROM users WHERE email=?").get(email) as {id:number}|undefined;
    if(!row)return undefined;
    const token=createSessionToken(),expires=new Date(now+30*60_000).toISOString();
    this.db.transaction(()=>{this.db.prepare("DELETE FROM password_reset_tokens WHERE user_id=? OR expires_at<=?").run(row.id,new Date(now).toISOString());this.db.prepare("INSERT INTO password_reset_tokens(user_id,token_hash,expires_at) VALUES(?,?,?)").run(row.id,hashToken(token),expires);})();
@@ -72,7 +77,7 @@ export class AuthService{
   this.db.transaction(()=>{
    const consumed=this.db.prepare("UPDATE password_reset_tokens SET used_at=? WHERE id=? AND used_at IS NULL").run(new Date().toISOString(),row.id);
    if(consumed.changes!==1)throw new Error("קישור האיפוס כבר נוצל");
-   this.db.prepare("UPDATE users SET password_hash=?,must_change_password=0 WHERE id=? AND (active=1 OR signup_pending=1)").run(hash,row.user_id);
+   this.db.prepare("UPDATE users SET password_hash=?,must_change_password=0 WHERE id=?").run(hash,row.user_id);
    this.db.prepare("DELETE FROM sessions WHERE user_id=?").run(row.user_id);
    this.db.prepare("INSERT INTO audit_events(actor_id,action,entity_type,entity_id) VALUES(?,?,?,?)").run(row.user_id,"PASSWORD_RESET","USER",row.user_id);
   }).immediate();

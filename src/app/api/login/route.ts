@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { AuthService } from "@/lib/services/auth";
+import { AuthService, InactiveAccountError } from "@/lib/services/auth";
 import { sessionCookieOptions } from "@/lib/session-cookie";
 import { db } from "@/lib/server";
 import { isSameSite, requestBodyIssue, requestUrl, trustedClientIp } from "@/lib/http";
@@ -14,5 +14,5 @@ export async function POST(req:Request){
   const session=await new AuthService(db()).login(email,password,trustedClientIp(req));
   const response=NextResponse.redirect(requestUrl("/",req),303),cookie=sessionCookieOptions();
   response.cookies.set("yivol_session",session.token,cookie);response.cookies.set("yivol_csrf",session.csrf,cookie);return response;
- }catch{return NextResponse.redirect(requestUrl("/login?error=1",req),303);}
+ }catch(error){return NextResponse.redirect(requestUrl(error instanceof InactiveAccountError?"/login?inactive=1":"/login?error=1",req),303);}
 }
