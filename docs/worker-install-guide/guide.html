@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>יבול בשפע - התקנת האפליקציה בטלפון</title>
+<style>
+  @page { size: A4; margin: 0; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Arial Hebrew", "Noto Sans Hebrew", Arial, sans-serif; color: #1f2a22; font-size: 15px; line-height: 1.55; }
+  .page { width: 210mm; height: 297mm; padding: 16mm 17mm 14mm; position: relative; page-break-after: always; overflow: hidden; }
+  .page:last-child { page-break-after: auto; }
+  .brand { display: flex; align-items: center; gap: 10px; color: #2e5b3e; font-weight: 700; font-size: 14px; border-bottom: 2px solid #2e5b3e; padding-bottom: 8px; margin-bottom: 18px; }
+  .brand img { width: 30px; height: 30px; border-radius: 7px; }
+  .brand .right { margin-inline-start: auto; font-weight: 400; color: #5d6b61; }
+  h1 { font-size: 30px; margin: 0 0 6px; color: #2e5b3e; }
+  h2 { font-size: 24px; margin: 0 0 4px; color: #2e5b3e; }
+  h3 { font-size: 17px; margin: 18px 0 8px; }
+  p { margin: 0 0 10px; }
+  .lead { font-size: 17px; color: #3b4a40; }
+  .footer { position: absolute; bottom: 10mm; left: 17mm; right: 17mm; font-size: 11px; color: #8a958d; display: flex; justify-content: space-between; }
+
+  .cover-icon { display: block; width: 120px; height: 120px; border-radius: 26px; margin: 26px auto 16px; box-shadow: 0 6px 20px rgba(46,91,62,.25); }
+  .center { text-align: center; }
+  .url { display: inline-block; direction: ltr; font-family: Menlo, monospace; font-size: 20px; font-weight: 700; background: #eef4ef; color: #2e5b3e; border: 2px dashed #2e5b3e; border-radius: 10px; padding: 8px 18px; }
+  .url.small { font-size: 15px; padding: 3px 10px; border-width: 1px; }
+
+  .why { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 22px 0; }
+  .why div { background: #f7f8f5; border: 1px solid #e1e6e0; border-radius: 12px; padding: 12px; text-align: center; font-size: 14px; }
+  .why b { display: block; font-size: 15px; margin-bottom: 3px; color: #2e5b3e; }
+
+  .choose { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 10px; }
+  .choose div { border: 2px solid #2e5b3e; border-radius: 14px; padding: 14px; text-align: center; }
+  .choose b { font-size: 19px; display: block; }
+
+  .step { display: flex; gap: 14px; align-items: flex-start; margin: 0 0 13px; }
+  .num { flex: none; width: 32px; height: 32px; border-radius: 50%; background: #2e5b3e; color: #fff; font-weight: 700; font-size: 17px; display: flex; align-items: center; justify-content: center; }
+  .step .body { flex: 1; }
+  .step .body b.t { display: block; font-size: 16px; margin-bottom: 2px; }
+  .step .fig { flex: none; width: 132px; }
+  .ui { display: inline-block; background: #fff; border: 1px solid #c9d1ca; border-radius: 6px; padding: 0 7px; font-weight: 700; white-space: nowrap; }
+
+  .note { background: #fff8e6; border: 1px solid #f0d58a; border-radius: 10px; padding: 10px 13px; font-size: 14px; margin-top: 10px; }
+  .note.green { background: #eef4ef; border-color: #b9d0bf; }
+  .note b { color: #6b4e00; }
+  .note.green b { color: #2e5b3e; }
+
+  table.faq { width: 100%; border-collapse: collapse; font-size: 14px; }
+  table.faq td { border-bottom: 1px solid #e1e6e0; padding: 9px 6px; vertical-align: top; }
+  table.faq td:first-child { font-weight: 700; width: 40%; }
+
+  /* phone mockups */
+  .phone { width: 132px; height: 120px; border: 3px solid #1f2a22; border-radius: 16px; background: #fafafa; position: relative; overflow: hidden; }
+  .phone .bar { position: absolute; left: 0; right: 0; height: 26px; background: #eceeec; display: flex; align-items: center; justify-content: space-around; }
+  .phone .bar.bottom { bottom: 0; border-top: 1px solid #d6d9d6; }
+  .phone .bar.top { top: 0; border-bottom: 1px solid #d6d9d6; }
+  .hl { outline: 3px solid #e2531f; outline-offset: 2px; border-radius: 5px; }
+  .sheet { position: absolute; left: 6px; right: 6px; bottom: 6px; background: #fff; border: 1px solid #c9d1ca; border-radius: 9px; font-size: 10px; }
+  .sheet div { padding: 4px 7px; border-bottom: 1px solid #eee; display: flex; justify-content: space-between; align-items: center; }
+  .sheet div:last-child { border-bottom: none; }
+  .sheet .on { background: #fdebe4; font-weight: 700; outline: 2px solid #e2531f; }
+  .menu { position: absolute; top: 28px; right: 4px; width: 96px; background: #fff; border: 1px solid #c9d1ca; border-radius: 6px; font-size: 9.5px; box-shadow: 0 2px 6px rgba(0,0,0,.15); }
+  .menu div { padding: 3px 6px; border-bottom: 1px solid #f0f0f0; }
+  .menu .on { background: #fdebe4; font-weight: 700; outline: 2px solid #e2531f; }
+  .home { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 12px 10px; }
+  .home span { width: 30px; height: 30px; border-radius: 8px; background: #d7dcd8; justify-self: center; }
+  .home img { width: 30px; height: 30px; border-radius: 8px; justify-self: center; outline: 3px solid #e2531f; outline-offset: 2px; }
+  .addr { font-family: Menlo, monospace; font-size: 8.5px; direction: ltr; background: #fff; border: 1px solid #ccc; border-radius: 9px; padding: 1px 6px; }
+  .dialog { position: absolute; top: 30px; left: 8px; right: 8px; background: #fff; border: 1px solid #c9d1ca; border-radius: 9px; padding: 6px; font-size: 10px; text-align: center; box-shadow: 0 2px 6px rgba(0,0,0,.15); }
+  .dialog .btn { display: inline-block; margin-top: 5px; background: #1a73e8; color: #fff; border-radius: 10px; padding: 1px 10px; font-weight: 700; outline: 2px solid #e2531f; outline-offset: 2px; }
+</style>
+</head>
+<body>
+
+<!-- ======================= PAGE 1 — COVER ======================= -->
+<section class="page">
+  <div class="brand"><img src="../../public/icons/icon-192.png" alt=""> יבול בשפע <span class="right">מדריך לעובדים</span></div>
+
+  <img class="cover-icon" src="../../public/icons/icon-512.png" alt="סמל יבול בשפע">
+  <div class="center">
+    <h1>איך מתקינים את האפליקציה בטלפון</h1>
+    <p class="lead">שתי דקות, פעם אחת - ומאז האפליקציה נפתחת בלחיצה מהמסך הראשי, בדיוק כמו כל אפליקציה אחרת.</p>
+    <p style="margin-top:16px">הכתובת של האפליקציה:</p>
+    <span class="url">app.yevul-beshefa.com</span>
+  </div>
+
+  <div class="why">
+    <div><b>בלחיצה אחת</b>סמל על המסך הראשי, בלי לחפש בדפדפן</div>
+    <div><b>מסך מלא</b>בלי שורת הכתובת ובלי כרטיסיות</div>
+    <div><b>התראות</b>הודעות על משמרות ושיבוצים ישר לטלפון</div>
+  </div>
+
+  <p class="center" style="font-size:17px; font-weight:700; margin-top:26px">איזה טלפון יש לך?</p>
+  <div class="choose">
+    <div><b>אייפון</b>עמוד 2</div>
+    <div><b>אנדרואיד</b>(סמסונג, שיאומי, פיקסל ועוד)<br>עמוד 3</div>
+  </div>
+
+  <div class="note green" style="margin-top:22px">
+    <b>לא צריך חנות אפליקציות.</b> לא מורידים כלום מ-App Store או מ-Google Play - מוסיפים את האתר למסך הבית, והוא הופך לאפליקציה.
+    אחרי ההתקנה, כדאי להפעיל גם התראות (עמוד 4).
+  </div>
+
+  <div class="footer"><span>יבול בשפע · מדריך התקנה לעובדים</span><span>1</span></div>
+</section>
+
+<!-- ======================= PAGE 2 — iPHONE ======================= -->
+<section class="page">
+  <div class="brand"><img src="../../public/icons/icon-192.png" alt=""> יבול בשפע <span class="right">מדריך לעובדים</span></div>
+  <h2>אייפון</h2>
+  <p class="lead">עושים את זה בדפדפן <b>Safari</b> (המצפן הכחול).</p>
+
+  <div class="step">
+    <div class="num">1</div>
+    <div class="body"><b class="t">פותחים את Safari ונכנסים לכתובת</b>
+      מקלידים בשורת הכתובת <span class="url small">app.yevul-beshefa.com</span> ונכנסים עם שם המשתמש והסיסמה.
+    </div>
+    <div class="fig"><div class="phone">
+      <div class="bar bottom"><span class="addr hl">app.yevul-beshefa.com</span></div>
+    </div></div>
+  </div>
+
+  <div class="step">
+    <div class="num">2</div>
+    <div class="body"><b class="t">לוחצים על כפתור השיתוף</b>
+      זה הריבוע עם החץ למעלה <svg width="16" height="18" viewBox="0 0 16 18" style="vertical-align:-3px"><path d="M8 1v10M4.5 4.5 8 1l3.5 3.5M3 7.5H1.5v9h13v-9H13" fill="none" stroke="#1a73e8" stroke-width="1.6"/></svg>,
+      בשורה התחתונה של המסך (בחלק מהאייפונים הוא למעלה).
+      <br>לא רואים אותו? לוחצים קודם על <span class="ui">•••</span> בפינה, ושם על <span class="ui">שיתוף</span>.
+    </div>
+    <div class="fig"><div class="phone">
+      <div class="bar bottom">
+        <svg width="12" height="12" viewBox="0 0 12 12"><path d="M8 1 3 6l5 5" fill="none" stroke="#1a73e8" stroke-width="1.6"/></svg>
+        <svg class="hl" width="16" height="18" viewBox="0 0 16 18"><path d="M8 1v10M4.5 4.5 8 1l3.5 3.5M3 7.5H1.5v9h13v-9H13" fill="none" stroke="#1a73e8" stroke-width="1.6"/></svg>
+        <svg width="14" height="12" viewBox="0 0 14 12"><path d="M1 2h12M1 6h12M1 10h12" stroke="#1a73e8" stroke-width="1.5"/></svg>
+      </div>
+    </div></div>
+  </div>
+
+  <div class="step">
+    <div class="num">3</div>
+    <div class="body"><b class="t">בוחרים "הוספה למסך הבית"</b>
+      גוללים מעט למטה ברשימה שנפתחה ולוחצים על <span class="ui">הוספה למסך הבית</span> (באנגלית: Add to Home Screen).
+    </div>
+    <div class="fig"><div class="phone">
+      <div class="sheet">
+        <div>העתקה</div>
+        <div>הוספה לסימניות</div>
+        <div class="on">הוספה למסך הבית <span>⊞</span></div>
+        <div>הדפסה</div>
+      </div>
+    </div></div>
+  </div>
+
+  <div class="step">
+    <div class="num">4</div>
+    <div class="body"><b class="t">לוחצים "הוסף"</b>
+      אם מופיע מתג <span class="ui">פתיחה כאפליקציית אינטרנט</span> - משאירים אותו דלוק. לוחצים <span class="ui">הוסף</span> בפינה העליונה.
+    </div>
+    <div class="fig"><div class="phone">
+      <div class="bar top" style="justify-content:space-between; padding:0 8px; font-size:10px"><span style="color:#1a73e8">ביטול</span><b class="hl" style="color:#1a73e8; padding:0 3px">הוסף</b></div>
+      <div style="padding:36px 10px 0; display:flex; gap:8px; align-items:center; font-size:11px"><img src="../../public/icons/icon-192.png" style="width:28px;height:28px;border-radius:7px"> יבול בשפע</div>
+    </div></div>
+  </div>
+
+  <div class="step">
+    <div class="num">5</div>
+    <div class="body"><b class="t">זהו! מעכשיו פותחים מהסמל</b>
+      הסמל של <b>יבול בשפע</b> מופיע במסך הבית. מעכשיו תמיד נכנסים דרכו, ולא דרך Safari.
+    </div>
+    <div class="fig"><div class="phone">
+      <div class="home"><span></span><span></span><span></span><span></span><img src="../../public/icons/icon-192.png" alt=""><span></span></div>
+    </div></div>
+  </div>
+
+  <div class="note">
+    <b>חשוב:</b> אם נכנסתם מדפדפן אחר (כמו Chrome) ולא מוצאים את האפשרות - פתחו את אותה כתובת ב-Safari ונסו שוב.
+    האייפון צריך להיות מעודכן (הגדרות ← כללי ← עדכון תוכנה).
+  </div>
+
+  <div class="footer"><span>יבול בשפע · מדריך התקנה לעובדים</span><span>2</span></div>
+</section>
+
+<!-- ======================= PAGE 3 — ANDROID ======================= -->
+<section class="page">
+  <div class="brand"><img src="../../public/icons/icon-192.png" alt=""> יבול בשפע <span class="right">מדריך לעובדים</span></div>
+  <h2>אנדרואיד</h2>
+  <p class="lead">עושים את זה בדפדפן <b>Chrome</b> (העיגול הצבעוני). יש לכם סמסונג? אפשר גם בדפדפן של סמסונג - ראו בתחתית העמוד.</p>
+
+  <div class="step">
+    <div class="num">1</div>
+    <div class="body"><b class="t">פותחים את Chrome ונכנסים לכתובת</b>
+      מקלידים בשורת הכתובת <span class="url small">app.yevul-beshefa.com</span> ונכנסים עם שם המשתמש והסיסמה.
+    </div>
+    <div class="fig"><div class="phone">
+      <div class="bar top"><span class="addr hl">app.yevul-beshefa.com</span></div>
+    </div></div>
+  </div>
+
+  <div class="step">
+    <div class="num">2</div>
+    <div class="body"><b class="t">לוחצים על שלוש הנקודות</b>
+      הכפתור <span class="ui">⋮</span> נמצא בפינה העליונה של המסך, ליד שורת הכתובת.
+    </div>
+    <div class="fig"><div class="phone">
+      <div class="bar top" style="justify-content:space-between; padding:0 6px"><span class="addr">app.yevul-be…</span><b class="hl" style="font-size:15px; padding:0 4px">⋮</b></div>
+    </div></div>
+  </div>
+
+  <div class="step">
+    <div class="num">3</div>
+    <div class="body"><b class="t">בוחרים "התקנת אפליקציה" או "הוספה למסך הבית"</b>
+      השם משתנה מטלפון לטלפון. לפעמים זה בתוך <span class="ui">הוספה ל…</span> או <span class="ui">שיתוף</span>. באנגלית: Install app / Add to Home screen.
+    </div>
+    <div class="fig"><div class="phone">
+      <div class="bar top" style="justify-content:flex-end; padding:0 6px"><b style="font-size:15px">⋮</b></div>
+      <div class="menu">
+        <div>כרטיסייה חדשה</div>
+        <div>היסטוריה</div>
+        <div class="on">התקנת אפליקציה</div>
+        <div>הגדרות</div>
+      </div>
+    </div></div>
+  </div>
+
+  <div class="step">
+    <div class="num">4</div>
+    <div class="body"><b class="t">מאשרים</b>
+      בחלון שנפתח לוחצים <span class="ui">התקנה</span> (או <span class="ui">הוספה</span>). אם שואלים - בוחרים <span class="ui">הוספה אוטומטית</span> למסך הבית.
+    </div>
+    <div class="fig"><div class="phone">
+      <div class="dialog">
+        <img src="../../public/icons/icon-192.png" style="width:24px;height:24px;border-radius:6px"><br>להתקין את האפליקציה?<br><span class="btn">התקנה</span>
+      </div>
+    </div></div>
+  </div>
+
+  <div class="step">
+    <div class="num">5</div>
+    <div class="body"><b class="t">זהו! מעכשיו פותחים מהסמל</b>
+      הסמל של <b>יבול בשפע</b> מופיע במסך הבית או ברשימת האפליקציות. מעכשיו תמיד נכנסים דרכו.
+    </div>
+    <div class="fig"><div class="phone">
+      <div class="home"><span></span><span></span><span></span><span></span><img src="../../public/icons/icon-192.png" alt=""><span></span></div>
+    </div></div>
+  </div>
+
+  <div class="note">
+    <b>דפדפן סמסונג (Samsung Internet):</b> לוחצים על <span class="ui">☰</span> בשורה התחתונה ← <span class="ui">הוסף דף אל</span> ← <span class="ui">מסך הבית</span>.
+    <br>לפעמים מופיעה הודעה קטנה בתחתית המסך "להוסיף למסך הבית?" - אפשר פשוט ללחוץ עליה.
+  </div>
+
+  <div class="footer"><span>יבול בשפע · מדריך התקנה לעובדים</span><span>3</span></div>
+</section>
+
+<!-- ======================= PAGE 4 — NOTIFICATIONS & HELP ======================= -->
+<section class="page">
+  <div class="brand"><img src="../../public/icons/icon-192.png" alt=""> יבול בשפע <span class="right">מדריך לעובדים</span></div>
+  <h2>הפעלת התראות</h2>
+  <p class="lead">כדי לקבל הודעה לטלפון על שיבוצים ועדכונים - מפעילים התראות פעם אחת.</p>
+
+  <div class="step">
+    <div class="num">1</div>
+    <div class="body"><b class="t">פותחים את האפליקציה מהסמל במסך הבית</b>
+      באייפון זה חובה: התראות עובדות רק כשהאפליקציה נפתחת מהסמל, לא מתוך Safari.
+    </div>
+  </div>
+  <div class="step">
+    <div class="num">2</div>
+    <div class="body"><b class="t">לוחצים על הפעמון</b>
+      בפס העליון של האפליקציה. נפתח המסך <b>"ההתראות שלי"</b>.
+    </div>
+  </div>
+  <div class="step">
+    <div class="num">3</div>
+    <div class="body"><b class="t">לוחצים "הפעלת התראות" ואז "אפשר"</b>
+      הטלפון ישאל אם לאשר התראות - לוחצים <span class="ui">אפשר</span> (Allow).
+    </div>
+  </div>
+
+  <h3>משהו לא עובד?</h3>
+  <table class="faq">
+    <tr><td>אין לי "הוספה למסך הבית" באייפון</td><td>צריך להיות ב-Safari. העתיקו את הכתובת, פתחו Safari, הדביקו ונסו שוב.</td></tr>
+    <tr><td>אין לי "התקנה" באנדרואיד</td><td>ודאו שאתם ב-Chrome ולא בתוך וואטסאפ או פייסבוק. אם פתחתם קישור מוואטסאפ - לחצו על ⋮ ← "פתיחה ב-Chrome".</td></tr>
+    <tr><td>יש לי סמל ישן של האפליקציה</td><td>מחקו אותו (לחיצה ארוכה ← הסרה) והוסיפו מחדש לפי המדריך הזה.</td></tr>
+    <tr><td>האפליקציה נפתחת עם שורת כתובת</td><td>פתחתם מהדפדפן ולא מהסמל. סגרו ופתחו מהסמל במסך הבית.</td></tr>
+    <tr><td>לחצתי "לא לאפשר" בהתראות</td><td>הגדרות הטלפון ← התראות ← יבול בשפע ← הפעלה. ואז שוב "הפעלת התראות" באפליקציה.</td></tr>
+    <tr><td>שכחתי סיסמה</td><td>במסך הכניסה לוחצים "שכחתי סיסמה" ומקבלים קישור למייל.</td></tr>
+  </table>
+
+  <div class="note green" style="margin-top:18px">
+    <b>עדיין תקועים?</b> פנו למנהל/ת או לרכז/ת שלכם - נשמח לעזור.
+  </div>
+
+  <div class="footer"><span>יבול בשפע · מדריך התקנה לעובדים</span><span>4</span></div>
+</section>
+
+</body>
+</html>
