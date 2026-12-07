@@ -49,7 +49,8 @@ export async function sendEmail(message: Message): Promise<boolean> {
   return false;
 }
 
-export async function sendPasswordResetEmail(to: string, resetUrl: string): Promise<void> {
+/** Returns false when no email service is configured (the link is logged instead). */
+export async function sendPasswordResetEmail(to: string, resetUrl: string): Promise<boolean> {
   const sent = await sendEmail({
     to,
     subject: "איפוס סיסמה — יבול בשפע",
@@ -59,6 +60,7 @@ export async function sendPasswordResetEmail(to: string, resetUrl: string): Prom
   if (!sent) {
     console.log(`[dev] לא הוגדר שירות דוא״ל (RESEND_API_KEY או SMTP_HOST); קישור איפוס הסיסמה עבור ${to}: ${resetUrl}`);
   }
+  return sent;
 }
 
 function escapeHtml(value: string): string {
