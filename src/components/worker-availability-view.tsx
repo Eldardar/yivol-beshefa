@@ -1,6 +1,6 @@
 "use client";
 import { DayNumber } from "./calendar-outside-days";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { WorkerPicker, type WorkerOption } from "./worker-picker";
 import { UserAvatar } from "./user-avatar";
@@ -107,6 +107,12 @@ function WorkerAvailabilityCalendar({
   const [draft, setDraft] = useState<Record<string, Status | null>>(map);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const todayRef = useRef<HTMLDivElement>(null);
+
+  // Opening a worker lands on the current week rather than the oldest month at the top.
+  useEffect(() => {
+    todayRef.current?.scrollIntoView({ block: "center" });
+  }, []);
 
   const dirty = days.some(d => (draft[d.date] ?? null) !== (map[d.date] ?? null));
 
@@ -159,7 +165,7 @@ function WorkerAvailabilityCalendar({
                 const statusClass = status ? ` calendar-day--${status.toLowerCase()}` : "";
                 const pastClass = d.isPast ? " calendar-day--past" : "";
                 return (
-                  <div className={`calendar-day${statusClass}${pastClass}${d.isToday ? " calendar-day--today" : ""}${d.outside ? " calendar-day--outside" : ""}`} key={d.date} role="gridcell">
+                  <div ref={d.isToday && !d.outside ? todayRef : undefined} className={`calendar-day${statusClass}${pastClass}${d.isToday ? " calendar-day--today" : ""}${d.outside ? " calendar-day--outside" : ""}`} key={d.date} role="gridcell">
                     <DayNumber date={d.date} />
                     <div className="status-options" role="radiogroup" aria-label={`זמינות ל-${d.day} ב${month.label}`}>
                       {OPTIONS.map(opt => (
