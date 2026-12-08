@@ -49,7 +49,7 @@ export function FruitTopResultsCard({
                     title={formatHebrewDate(result.date)}
                     onClick={clickable ? () => onSelectWorker!(result.userId) : undefined}
                   >
-                    <td>{i + 1}</td>
+                    <td>{result.rank}</td>
                     <td className="cell-name">{worker ? <span className="avatar-name"><UserAvatar userId={worker.id} name={worker.name} avatarVersion={worker.avatar_version} size="sm" /><span>{worker.name}</span></span> : "—"}</td>
                     <td>
                       {result.quantities.map(q => (

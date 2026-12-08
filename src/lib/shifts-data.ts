@@ -318,14 +318,15 @@ export function getBestShiftCountsByWorker(database: Database.Database, today: s
   return counts;
 }
 
-export type FruitRecord = { fruitType: string; userId: number; date: string; earnings: number; quantities: Array<{ unit: Unit; quantity: number }> };
+// rank: place in the table; equal earnings share a place and the next one skips ahead (1, 1, 3).
+export type FruitRecord = { fruitType: string; userId: number; date: string; earnings: number; rank: number; quantities: Array<{ unit: Unit; quantity: number }> };
 // A record as shown to workers: what they produced, never what anyone earned.
 export type PublicFruitRecord = Omit<FruitRecord, "earnings"> & { earnings?: number };
 export type PublicFruitTopResults = { fruitType: string; results: PublicFruitRecord[] };
 
 // Drops earnings so other workers' pay never reaches a worker's browser.
 export function withoutEarnings(list: FruitTopResults[]): PublicFruitTopResults[] {
-  return list.map(({ fruitType, results }) => ({ fruitType, results: results.map(r => ({ fruitType: r.fruitType, userId: r.userId, date: r.date, quantities: r.quantities })) }));
+  return list.map(({ fruitType, results }) => ({ fruitType, results: results.map(r => ({ fruitType: r.fruitType, userId: r.userId, date: r.date, rank: r.rank, quantities: r.quantities })) }));
 }
 export type FruitTopResults = { fruitType: string; results: FruitRecord[] };
 
@@ -349,7 +350,7 @@ export function getTopResultsByFruit(database: Database.Database, today: string,
   const results = new Map<string, FruitRecord>();
   for (const r of rows) {
     const key = `${r.shift_id}:${r.user_id}`;
-    const result = results.get(key) ?? { fruitType: r.fruit_type, userId: r.user_id, date: r.date, earnings: 0, quantities: [] };
+    const result = results.get(key) ?? { fruitType: r.fruit_type, userId: r.user_id, date: r.date, earnings: 0, rank: 0, quantities: [] };
     result.earnings += r.earnings;
     result.quantities.push({ unit: r.unit, quantity: r.quantity });
     results.set(key, result);
@@ -365,6 +366,10 @@ export function getTopResultsByFruit(database: Database.Database, today: string,
         .sort((a, b) => b.earnings - a.earnings || a.date.localeCompare(b.date))
         .filter((result, i, sorted) => sorted.findIndex(other => other.userId === result.userId) === i)
         .slice(0, limit)
+        .map((result, i, top) => {
+          const sameAgorot = (a: number, b: number) => Math.round(a * 100) === Math.round(b * 100);
+          return { ...result, rank: top.findIndex(other => sameAgorot(other.earnings, result.earnings)) + 1 };
+        })
     }))
     .sort((a, b) => a.fruitType.localeCompare(b.fruitType, "he"));
 }
