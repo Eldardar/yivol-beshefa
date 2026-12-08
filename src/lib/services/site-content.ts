@@ -25,12 +25,38 @@ export class SiteContentService {
     if (!actor?.active || actor.role !== "ADMIN") throw new Error("אין הרשאה");
   }
 
+  // קובע סדר תצוגה חדש. הרשימה חייבת להכיל בדיוק את כל הפריטים הקיימים,
+  // כדי שמנהל עם דף ישן לא ידרוס תמונה או ציטוט שנוספו או נמחקו בינתיים
+  private reorder(actorId: number, table: "gallery_photos" | "quotes", entityType: string, rawIds: unknown): void {
+    this.assertAdmin(actorId);
+    if (!Array.isArray(rawIds) || !rawIds.every(id => Number.isSafeInteger(id) && id > 0)) throw new Error("סדר לא תקין");
+    const ids = rawIds as number[];
+    this.db.transaction(() => {
+      const existing = (this.db.prepare(`SELECT id FROM ${table}`).all() as { id: number }[]).map(r => r.id);
+      const unique = new Set(ids);
+      if (unique.size !== ids.length || ids.length !== existing.length || !existing.every(id => unique.has(id))) {
+        throw new Error("הרשימה השתנתה בינתיים — רעננו את הדף ונסו שוב");
+      }
+      const update = this.db.prepare(`UPDATE ${table} SET position=? WHERE id=?`);
+      ids.forEach((id, i) => update.run(i + 1, id));
+      this.audit(actorId, "REORDER", entityType, 0);
+    })();
+  }
+
+  reorderPhotos(actorId: number, ids: unknown): void {
+    this.reorder(actorId, "gallery_photos", "GALLERY_PHOTO", ids);
+  }
+
+  reorderQuotes(actorId: number, ids: unknown): void {
+    this.reorder(actorId, "quotes", "QUOTE", ids);
+  }
+
   private audit(actorId: number, action: string, entityType: string, entityId: number): void {
     this.db.prepare("INSERT INTO audit_events(actor_id,action,entity_type,entity_id) VALUES(?,?,?,?)").run(actorId, action, entityType, entityId);
   }
 
   listPhotos(): GalleryPhotoRow[] {
-    return this.db.prepare("SELECT id,created_at FROM gallery_photos ORDER BY id").all() as GalleryPhotoRow[];
+    return this.db.prepare("SELECT id,created_at FROM gallery_photos ORDER BY position,id").all() as GalleryPhotoRow[];
   }
 
   addPhoto(actorId: number, image: GalleryImage): number {
@@ -41,7 +67,7 @@ export class SiteContentService {
     fs.writeFileSync(file, image.bytes, { mode: 0o600 });
     try {
       return this.db.transaction(() => {
-        const id = Number(this.db.prepare("INSERT INTO gallery_photos(image_path,image_mime) VALUES(?,?)").run(name, image.mime).lastInsertRowid);
+        const id = Number(this.db.prepare("INSERT INTO gallery_photos(image_path,image_mime,position) VALUES(?,?,(SELECT COALESCE(MAX(position),0)+1 FROM gallery_photos))").run(name, image.mime).lastInsertRowid);
         this.audit(actorId, "CREATE", "GALLERY_PHOTO", id);
         return id;
       })();
@@ -69,14 +95,14 @@ export class SiteContentService {
   }
 
   listQuotes(): QuoteRow[] {
-    return this.db.prepare("SELECT id,text,cite FROM quotes ORDER BY id").all() as QuoteRow[];
+    return this.db.prepare("SELECT id,text,cite FROM quotes ORDER BY position,id").all() as QuoteRow[];
   }
 
   addQuote(actorId: number, raw: QuoteInput): number {
     this.assertAdmin(actorId);
     const input = quoteSchema.parse(raw);
     return this.db.transaction(() => {
-      const id = Number(this.db.prepare("INSERT INTO quotes(text,cite) VALUES(?,?)").run(input.text, input.cite).lastInsertRowid);
+      const id = Number(this.db.prepare("INSERT INTO quotes(text,cite,position) VALUES(?,?,(SELECT COALESCE(MAX(position),0)+1 FROM quotes))").run(input.text, input.cite).lastInsertRowid);
       this.audit(actorId, "CREATE", "QUOTE", id);
       return id;
     })();

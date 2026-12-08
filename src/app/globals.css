@@ -779,6 +779,17 @@ label.btn.is-disabled { opacity: 0.6; pointer-events: none; }
 .content-quote cite { font: var(--text-body-sm); color: var(--color-text-secondary); }
 .content-quote-form { border-top: 1px solid var(--color-border); padding-top: var(--space-4); }
 .content-quote-form h3 { margin: 0; }
+/* סידור בגרירה: ידית גדולה למגע בטאבלט, ורק היא חוסמת גלילה */
+.drag-handle { flex-shrink: 0; width: 44px; height: 44px; margin-inline-start: calc(-1 * var(--space-2)); display: grid; place-items: center; border: 0; border-radius: var(--radius-md); background: transparent; color: var(--color-text-secondary); cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.drag-handle:hover { background: var(--neutral-100); color: var(--color-text-primary); }
+.drag-handle:disabled { opacity: 0.5; cursor: progress; }
+.is-sorting, .is-sorting * { cursor: grabbing; user-select: none; -webkit-user-select: none; }
+[data-sort-id] { transition: box-shadow 150ms ease, transform 150ms ease, opacity 150ms ease; }
+[data-sort-id][data-dragging] { position: relative; z-index: 2; transform: scale(1.03); box-shadow: 0 12px 28px rgb(0 0 0 / 0.18); border-color: var(--color-primary); }
+.is-sorting [data-sort-id]:not([data-dragging]) { opacity: 0.85; }
+.content-photo-label { flex: 1; min-width: 0; }
+.drag-status { min-height: 1.4em; margin: 0; }
+@media (prefers-reduced-motion: reduce) { [data-sort-id] { transition: none; } [data-sort-id][data-dragging] { transform: none; } }
 
 .shift-coworkers-toggle {
   background: transparent;

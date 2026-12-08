@@ -50,12 +50,38 @@ describe("תוכן האתר", () => {
     expect(() => x.service.deleteQuote(x.admin, id)).toThrow("הציטוט לא נמצא");
   });
 
+  it("משנה את סדר התמונות והציטוטים, ותוכן חדש נוסף בסוף", () => {
+    const x = setup();
+    const [a, b, c] = [x.service.addPhoto(x.admin, png), x.service.addPhoto(x.admin, png), x.service.addPhoto(x.admin, png)];
+    x.service.reorderPhotos(x.admin, [c, a, b]);
+    expect(x.service.listPhotos().map(p => p.id)).toEqual([c, a, b]);
+    const d = x.service.addPhoto(x.admin, png);
+    expect(x.service.listPhotos().map(p => p.id)).toEqual([c, a, b, d]);
+
+    const q1 = x.service.addQuote(x.admin, { text: "א", cite: "1" });
+    const q2 = x.service.addQuote(x.admin, { text: "ב", cite: "2" });
+    x.service.reorderQuotes(x.admin, [q2, q1]);
+    expect(x.service.listQuotes().map(q => q.id)).toEqual([q2, q1]);
+    expect(db.prepare("SELECT COUNT(*) n FROM audit_events WHERE action='REORDER'").get()).toEqual({ n: 2 });
+  });
+
+  it("דוחה סדר חלקי, כפול או ישן בלי לשנות דבר", () => {
+    const x = setup();
+    const [a, b] = [x.service.addPhoto(x.admin, png), x.service.addPhoto(x.admin, png)];
+    for (const bad of [[b], [b, b], [b, a, 999], [b, "x"], "nope"]) {
+      expect(() => x.service.reorderPhotos(x.admin, bad)).toThrow();
+    }
+    expect(x.service.listPhotos().map(p => p.id)).toEqual([a, b]);
+  });
+
   it("רק מנהל יכול לנהל תוכן", () => {
     const x = setup();
     expect(() => x.service.addPhoto(x.picker, png)).toThrow("אין הרשאה");
     expect(() => x.service.deletePhoto(x.picker, 1)).toThrow("אין הרשאה");
     expect(() => x.service.addQuote(x.picker, { text: "x", cite: "y" })).toThrow("אין הרשאה");
     expect(() => x.service.deleteQuote(x.picker, 1)).toThrow("אין הרשאה");
+    expect(() => x.service.reorderPhotos(x.picker, [])).toThrow("אין הרשאה");
+    expect(() => x.service.reorderQuotes(x.picker, [])).toThrow("אין הרשאה");
     expect(fs.readdirSync(dir)).toEqual([]);
   });
 

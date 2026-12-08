@@ -4,7 +4,24 @@ import { useRouter } from "next/navigation";
 import { MAX_STORE_IMAGE_BYTES, STORE_IMAGE_TYPES } from "@/lib/store";
 import { galleryPhotoUrl, quoteDir, type GalleryPhotoRow, type QuoteRow } from "@/lib/site-content";
 import { Modal } from "./modal";
+import { useDragReorder } from "./drag-reorder";
 import { PlusIcon, TrashIcon } from "./icons";
+
+// שומר את הסדר החדש בשרת ומרענן את הנתונים במקום
+function useSaveOrder(url: string, csrf: string) {
+  const router = useRouter();
+  return async (ids: number[]) => {
+    const res = await fetch(url, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ csrf, ids }) });
+    const data = await res.json() as { error?: string };
+    if (!res.ok) throw new Error(data.error ?? "שמירת הסדר נכשלה");
+    router.refresh();
+  };
+}
+
+function OrderStatus({ saving, error }: { saving: boolean; error: string }) {
+  if (error) return <p className="alert" role="alert">{error}</p>;
+  return <p className="muted drag-status" aria-live="polite">{saving ? "שומר את הסדר…" : ""}</p>;
+}
 
 function ConfirmDeleteButton({ label, title, question, url, csrf }: { label: string; title: string; question: string; url: string; csrf: string }) {
   const router = useRouter();
@@ -51,6 +68,7 @@ export function GalleryManager({ photos, csrf }: { photos: GalleryPhotoRow[]; cs
   const router = useRouter();
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
+  const order = useDragReorder(photos, "gallery", useSaveOrder("/api/admin/gallery/order", csrf));
 
   // כל קובץ נשלח בבקשה נפרדת, כדי שקובץ פגום אחד לא יכשיל את כל ההעלאה
   async function upload(files: File[]) {
@@ -78,7 +96,7 @@ export function GalleryManager({ photos, csrf }: { photos: GalleryPhotoRow[]; cs
   return (
     <div className="stack">
       <div className="table-toolbar">
-        <p className="muted">התמונות מוצגות לעובדים בגלריה בדף הבית, לפי סדר ההעלאה.</p>
+        <p className="muted">התמונות מוצגות לעובדים בגלריה בדף הבית, לפי הסדר שכאן. גררו תמונה בידית <span aria-hidden="true">⠿</span> כדי לשנות את מיקומה.</p>
         <label className={`btn btn-icon-leading${busy ? " is-disabled" : ""}`} aria-disabled={Boolean(busy)}>
           <PlusIcon size={18} /><span>{busy || "העלאת תמונות"}</span>
           <input
@@ -93,13 +111,15 @@ export function GalleryManager({ photos, csrf }: { photos: GalleryPhotoRow[]; cs
       </div>
       {error && <p className="alert content-error" role="alert">{error}</p>}
       {photos.length === 0 && <p className="muted">אין תמונות בגלריה — הגלריה לא תוצג לעובדים</p>}
-      <div className="content-photo-grid">
-        {photos.map((photo, i) => (
-          <figure className="content-photo" key={photo.id}>
+      <OrderStatus saving={order.saving} error={order.error} />
+      <div className={`content-photo-grid${order.dragging ? " is-sorting" : ""}`} {...order.groupProps}>
+        {order.list.map((photo, i) => (
+          <figure className="content-photo" key={photo.id} {...order.itemProps(photo.id)}>
             {/* eslint-disable-next-line @next/next/no-img-element -- תמונה פרטית מאחורי הרשאה, לא מתאימה לאופטימיזציית next/image */}
             <img src={galleryPhotoUrl(photo)} alt={`תמונה ${i + 1}`} loading="lazy" />
             <figcaption>
-              <span className="muted">{`תמונה ${i + 1}`}</span>
+              <button {...order.handleProps(photo.id, `תמונה ${i + 1}`)} />
+              <span className="muted content-photo-label">{`תמונה ${i + 1}`}</span>
               <ConfirmDeleteButton
                 csrf={csrf}
                 url={`/api/admin/gallery/${photo.id}`}
@@ -121,6 +141,7 @@ export function QuotesManager({ quotes, csrf }: { quotes: QuoteRow[]; csrf: stri
   const [cite, setCite] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const order = useDragReorder(quotes, "quotes", useSaveOrder("/api/admin/quotes/order", csrf));
 
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -142,11 +163,13 @@ export function QuotesManager({ quotes, csrf }: { quotes: QuoteRow[]; csrf: stri
 
   return (
     <div className="stack">
-      <p className="muted">הציטוטים מתחלפים במסך הכניסה לאתר.</p>
+      <p className="muted">הציטוטים מתחלפים במסך הכניסה לאתר לפי הסדר שכאן. גררו ציטוט בידית <span aria-hidden="true">⠿</span> כדי לשנות את מיקומו.</p>
       {quotes.length === 0 && <p className="muted">אין ציטוטים</p>}
-      <ul className="content-quote-list">
-        {quotes.map(quote => (
-          <li key={quote.id} className="content-quote">
+      <OrderStatus saving={order.saving} error={order.error} />
+      <ul className={`content-quote-list${order.dragging ? " is-sorting" : ""}`} {...order.groupProps}>
+        {order.list.map(quote => (
+          <li key={quote.id} className="content-quote" {...order.itemProps(quote.id)}>
+            <button {...order.handleProps(quote.id, `הציטוט של ${quote.cite}`)} />
             <blockquote dir={quoteDir(quote.text)}>
               <p>&ldquo;{quote.text}&rdquo;</p>
               <cite>~ {quote.cite}</cite>
