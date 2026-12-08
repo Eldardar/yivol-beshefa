@@ -33,36 +33,38 @@ export function FruitTopResultsCard({
       {results.length === 0 ? (
         <p className="muted">אין עדיין תוצאות.</p>
       ) : (
-        <table className="table">
-          <thead>
-            <tr><th>#</th><th>עובד/ת</th><th>תוצאה</th>{showEarnings && <th>שווי</th>}</tr>
-          </thead>
-          <tbody>
-            {results.map((result, i) => {
-              const worker = workersById.get(result.userId);
-              const clickable = Boolean(worker && onSelectWorker);
-              return (
-                <tr
-                  key={`${result.userId}:${result.date}:${i}`}
-                  className={`${clickable ? "table-row-clickable" : ""}${worker?.active !== undefined && !worker.active ? " row-inactive" : ""}`}
-                  title={formatHebrewDate(result.date)}
-                  onClick={clickable ? () => onSelectWorker!(result.userId) : undefined}
-                >
-                  <td>{i + 1}</td>
-                  <td>{worker ? <span className="avatar-name"><UserAvatar userId={worker.id} name={worker.name} avatarVersion={worker.avatar_version} size="sm" /><span>{worker.name}</span></span> : "—"}</td>
-                  <td>
-                    {result.quantities.map(q => (
-                      <span key={q.unit} className="unit-line">
-                        <span dir="ltr" className="ltr-field">{q.quantity}</span> {UNIT_LABEL[q.unit]}
-                      </span>
-                    ))}
-                  </td>
-                  {showEarnings && <td>{result.earnings != null ? formatMoney(result.earnings) : "—"}</td>}
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
+        <div className="table-wrap">
+          <table className="table">
+            <thead>
+              <tr><th>#</th><th>עובד/ת</th><th>תוצאה</th>{showEarnings && <th>שווי</th>}</tr>
+            </thead>
+            <tbody>
+              {results.map((result, i) => {
+                const worker = workersById.get(result.userId);
+                const clickable = Boolean(worker && onSelectWorker);
+                return (
+                  <tr
+                    key={`${result.userId}:${result.date}:${i}`}
+                    className={`${clickable ? "table-row-clickable" : ""}${worker?.active !== undefined && !worker.active ? " row-inactive" : ""}`}
+                    title={formatHebrewDate(result.date)}
+                    onClick={clickable ? () => onSelectWorker!(result.userId) : undefined}
+                  >
+                    <td>{i + 1}</td>
+                    <td className="cell-name">{worker ? <span className="avatar-name"><UserAvatar userId={worker.id} name={worker.name} avatarVersion={worker.avatar_version} size="sm" /><span>{worker.name}</span></span> : "—"}</td>
+                    <td>
+                      {result.quantities.map(q => (
+                        <span key={q.unit} className="unit-line">
+                          <span dir="ltr" className="ltr-field">{q.quantity}</span> {UNIT_LABEL[q.unit]}
+                        </span>
+                      ))}
+                    </td>
+                    {showEarnings && <td>{result.earnings != null ? formatMoney(result.earnings) : "—"}</td>}
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
       )}
     </section>
   );

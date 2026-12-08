@@ -602,9 +602,12 @@ form[aria-busy="true"] button:not([type="button"]) { opacity: .6; pointer-events
 .report-with-aside { display: flex; flex-direction: column; gap: var(--space-4); align-items: stretch; }
 .report-with-aside > .table-wrap { flex: 1; min-width: 0; }
 .report-aside { display: grid; gap: var(--space-4); align-content: start; }
-.best-workers { display: grid; gap: var(--space-2); align-content: start; }
+.best-workers { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); align-content: start; min-width: 0; }
 .best-workers h2 { font-size: 1.05rem; margin: 0; }
-.fruit-records { display: grid; gap: var(--space-4); grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); align-items: start; }
+/* The name column takes the slack and truncates, so a long name never pushes the table past the card. */
+.best-workers .cell-name { width: 100%; max-width: 0; }
+.best-workers .cell-name .avatar-name { display: flex; }
+.fruit-records { display: grid; gap: var(--space-4); grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); align-items: start; }
 @media (min-width: 900px) {
   .report-with-aside { flex-direction: row; align-items: flex-start; }
   .report-aside { flex: 0 0 340px; }
