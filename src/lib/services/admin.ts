@@ -9,6 +9,7 @@ import type { Unit } from "@/lib/units";
 import { parseTiers, type PriceTier } from "@/lib/pricing";
 import fs from "node:fs";
 import { AvatarService } from "@/lib/services/avatars";
+import { categoryFor, type WorkerStatus } from "@/lib/worker-status";
 
 export type AdminGoal = { startDate: string; endDate: string; goals: Array<{ unit: Unit; goal: number }> };
 export type ManagedEntity = "USER" | "FARM" | "PLANTATION_FIELD" | "VEHICLE" | "VILLAGE";
@@ -43,6 +44,29 @@ export class AdminService {
       }
       this.db.prepare("INSERT INTO audit_events(actor_id,action,entity_type,entity_id,metadata) VALUES(?,?,?,?,?)").run(actorId,active?"RESTORE":"ARCHIVE",entity,entityId,JSON.stringify({active}));
     }).immediate();
+  }
+
+  /** Sets a worker's status: ACTIVE/SEASONAL/COMMUNITY keep the app open, INACTIVE closes it (same rules as setActive). */
+  setWorkerStatus(actorId:number, userId:number, status:WorkerStatus):void {
+    if(!Number.isSafeInteger(userId)||userId<1) throw new Error("מזהה אינו תקין");
+    const target=this.db.prepare("SELECT role,active,worker_category FROM users WHERE id=?").get(userId) as {role:string;active:number;worker_category:string}|undefined;
+    if(!target) throw new Error("הרשומה לא נמצאה");
+    if(status==="INACTIVE"){
+      if(target.active) this.setActive(actorId,"USER",userId,false);
+      return;
+    }
+    // Reopening the app goes through setActive (admin check, pending-signup guard, fresh password).
+    if(!target.active) this.setActive(actorId,"USER",userId,true);
+    else{
+      const actor=this.db.prepare("SELECT role,active FROM users WHERE id=?").get(actorId) as {role:string;active:number}|undefined;
+      if(!actor?.active || actor.role!=="ADMIN") throw new Error("אין הרשאה");
+    }
+    const category=categoryFor(status);
+    if(category===target.worker_category) return;
+    this.db.transaction(()=>{
+      this.db.prepare("UPDATE users SET worker_category=? WHERE id=?").run(category,userId);
+      this.db.prepare("INSERT INTO audit_events(actor_id,action,entity_type,entity_id,metadata) VALUES(?,?,?,?,?)").run(actorId,"UPDATE","USER",userId,JSON.stringify({workerCategory:category}));
+    })();
   }
 
   deleteEntity(actorId:number, entity:ManagedEntity, entityId:number):void {

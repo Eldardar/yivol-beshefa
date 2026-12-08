@@ -12,7 +12,7 @@ export default async function Users({ searchParams }: { searchParams: Promise<{ 
   const { saved, error } = await searchParams;
   const database = db();
 
-  const users = database.prepare("SELECT id,name,email,phone,national_id,notes,role,active,avatar_version,date_of_birth,favorite_fruit,bank_account_holder,bank_number,bank_name,bank_branch_number,bank_branch_name,bank_account_number,signup_pending,email_verified_at,approved_at FROM users WHERE role='PICKER' ORDER BY signup_pending DESC,id").all() as WorkerRow[];
+  const users = database.prepare("SELECT id,name,email,phone,national_id,notes,role,active,worker_category,avatar_version,date_of_birth,favorite_fruit,bank_account_holder,bank_number,bank_name,bank_branch_number,bank_branch_name,bank_account_number,signup_pending,email_verified_at,approved_at FROM users WHERE role='PICKER' ORDER BY signup_pending DESC,id").all() as WorkerRow[];
 
   const pendingCount = users.filter(row => row.signup_pending).length;
   const today = jerusalemDate();

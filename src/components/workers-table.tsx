@@ -8,7 +8,8 @@ import type { XlsxSheet } from "@/lib/xlsx";
 import { ResetPickerPassword } from "./reset-picker-password";
 import { AddWorkerButton } from "./add-worker-button";
 import { EditWorkerButton } from "./edit-worker-button";
-import { ActiveSwitch } from "./active-switch";
+import { WorkerStatusSelect } from "./worker-status-select";
+import { WORKER_STATUS_LABEL, workerStatus, type WorkerCategory } from "@/lib/worker-status";
 import { ShowArchivedToggle } from "./show-archived-toggle";
 import { ChevronDownIcon } from "./icons";
 import { DeleteRecordButton } from "./delete-record-button";
@@ -18,7 +19,7 @@ import { InviteWorkerButton } from "./invite-worker-button";
 import { CheckIcon } from "./icons";
 
 export type WorkerRow = {
-  id: number; name: string; email: string; phone: string; national_id: string | null; notes: string; role: "ADMIN" | "PICKER"; active: number; avatar_version: string | null;
+  id: number; name: string; email: string; phone: string; national_id: string | null; notes: string; role: "ADMIN" | "PICKER"; active: number; worker_category: WorkerCategory; avatar_version: string | null;
   date_of_birth: string | null; favorite_fruit: string;
   bank_account_holder: string; bank_number: string; bank_name: string; bank_branch_number: string; bank_branch_name: string; bank_account_number: string;
   signup_pending: number; email_verified_at: string | null; approved_at: string | null;
@@ -40,7 +41,7 @@ function workerSheets(workers: WorkerRow[], shiftsByUser: ShiftsByUser): XlsxShe
       header: ["מזהה", "שם", "תפקיד", "דוא״ל", "טלפון", "תעודת זהות", "תאריך לידה", "פרי אהוב", "מצב", "שם בעל החשבון", "מספר בנק", "שם בנק", "מספר סניף", "שם סניף", "מספר חשבון", "הערות"],
       rows: workers.map(row => [
         row.id, row.name, row.role === "ADMIN" ? "מנהל" : "עובד", row.email, row.phone, row.national_id,
-        row.date_of_birth ? { date: row.date_of_birth } : null, row.favorite_fruit, row.active ? "פעיל" : "לא פעיל",
+        row.date_of_birth ? { date: row.date_of_birth } : null, row.favorite_fruit, WORKER_STATUS_LABEL[workerStatus(row)],
         row.bank_account_holder, row.bank_number, row.bank_name, row.bank_branch_number, row.bank_branch_name, row.bank_account_number, row.notes
       ])
     },
@@ -113,7 +114,7 @@ export function WorkersTable({ users, shiftsByUser, csrf, currentUserId }: { use
                 </div>
               ) : (
                 <div className="record-card-actions">
-                  <ActiveSwitch csrf={csrf} entity="USER" id={row.id} active={Boolean(row.active)} disabled={row.id === currentUserId} disabledTitle="לא ניתן להשבית את החשבון שלך" />
+                  <WorkerStatusSelect csrf={csrf} userId={row.id} status={workerStatus(row)} disabled={row.id === currentUserId} />
                   <EditWorkerButton csrf={csrf} worker={row} />
                   {row.role === "PICKER" && Boolean(row.active) && <ResetPickerPassword csrf={csrf} userId={row.id} />}
                 </div>
@@ -154,7 +155,7 @@ export function WorkersTable({ users, shiftsByUser, csrf, currentUserId }: { use
                     <td>{row.role === "ADMIN" ? "מנהל" : "עובד"}</td>
                     <td>{row.email}</td>
                     <td><span dir="ltr" className="ltr-field">{row.phone}</span></td>
-                    <td>{row.signup_pending ? <SignupStatus worker={row} /> : <ActiveSwitch csrf={csrf} entity="USER" id={row.id} active={Boolean(row.active)} disabled={row.id === currentUserId} disabledTitle="לא ניתן להשבית את החשבון שלך" />}</td>
+                    <td>{row.signup_pending ? <SignupStatus worker={row} /> : <WorkerStatusSelect csrf={csrf} userId={row.id} status={workerStatus(row)} disabled={row.id === currentUserId} />}</td>
                     <td>
                       <div className="actions-cell">
                         {row.signup_pending ? <SignupActions csrf={csrf} worker={row} /> : (

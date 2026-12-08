@@ -21,6 +21,7 @@ import { UNITS, type Unit } from "@/lib/units";
 import { requestBodyIssue, requestUrl } from "@/lib/http";
 import { isMapsLink, locationCoordinates, type Coordinates } from "@/lib/geo";
 import { paidHours } from "@/lib/hours";
+import { WORKER_STATUSES } from "@/lib/worker-status";
 
 export const runtime="nodejs";
 const positiveId=z.coerce.number().int().positive();
@@ -142,6 +143,9 @@ export async function POST(req:Request){
     }else if(action==="setActive"){
       const entity=entitySchema.parse(form.get("entity")) as ManagedEntity;const entityId=positiveId.parse(form.get("entityId"));const active=activeSchema.parse(form.get("active"))==="1";
       new AdminService(database).setActive(user.id,entity,entityId,active);
+    }else if(action==="setWorkerStatus"){
+      const userId=positiveId.parse(form.get("userId"));const status=z.enum(WORKER_STATUSES).parse(form.get("status"));
+      new AdminService(database).setWorkerStatus(user.id,userId,status);
     }else if(action==="approveSignup"){
       const targetId=positiveId.parse(form.get("userId"));
       const result=new SignupService(database).approve(user.id,targetId);

@@ -29,7 +29,9 @@ export default async function Home() {
     const dayStartUtc = jerusalemInstant(today, "00:00").toISOString().slice(0, 19).replace("T", " ");
     const dayEndUtc = jerusalemInstant(tomorrow, "00:00").toISOString().slice(0, 19).replace("T", " ");
     const stats = {
-      activePickers: (database.prepare("SELECT count(*) n FROM users WHERE role='PICKER' AND active=1").get() as { n: number }).n,
+      // Only regular active workers count here; seasonal workers and community members have the app but aren't counted.
+      activePickers: (database.prepare("SELECT count(*) n FROM users WHERE role='PICKER' AND active=1 AND worker_category='REGULAR'").get() as { n: number }).n,
+      inactivePickers: (database.prepare("SELECT count(*) n FROM users WHERE role='PICKER' AND active=0 AND signup_pending=0").get() as { n: number }).n,
       totalPickers: (database.prepare("SELECT count(*) n FROM users WHERE role='PICKER'").get() as { n: number }).n,
       shifts: (database.prepare("SELECT count(*) n FROM shifts WHERE status='PUBLISHED' AND date>=?").get(today) as { n: number }).n,
       shiftWorkers: (database.prepare("SELECT count(*) n FROM shift_pickers sp JOIN shifts s ON s.id=sp.shift_id WHERE s.status='PUBLISHED' AND s.date>=?").get(today) as { n: number }).n,
@@ -71,7 +73,7 @@ export default async function Home() {
           <Link className="kpi-card" href="/admin/users">
             <span className="kpi-label">קוטפים פעילים</span>
             <div className="metric">{stats.activePickers}/{stats.totalPickers}</div>
-            <span className="kpi-sublabel">{stats.totalPickers - stats.activePickers} נשברו</span>
+            <span className="kpi-sublabel">{stats.inactivePickers} נשברו</span>
           </Link>
           <Link className="kpi-card" href="/admin/shifts">
             <span className="kpi-label">משמרות קרובות</span>
