@@ -48,7 +48,7 @@ function saveCompanyRates(database:AppDb,fieldId:number,rates:Array<{unit:Unit;r
 function destination(action:string,form:FormData):string {
   if(action==="setActive"||action==="delete"){const entity=form.get("entity");if(entity==="USER")return "/admin/users?saved=1";if(entity==="VEHICLE")return "/admin/transport?saved=1";if(entity==="VILLAGE")return "/admin/villages?saved=1";return "/admin/resources?saved=1";}
   if(action.startsWith("adminEvent")){const match=/^(\d{4})-(\d{2})-\d{2}$/.exec(String(form.get("startDate")??""));return match?`/calendar?saved=1&y=${match[1]}&m=${Number(match[2])}`:"/calendar?saved=1";}
-  if(action==="userUpdate"||action==="approveSignup")return "/admin/users?saved=1";
+  if(action==="userUpdate"||action==="approveSignup"||action==="setWorkerStatus")return "/admin/users?saved=1";
   if(action.startsWith("vehicle"))return "/admin/transport?saved=1";
   if(action.startsWith("village"))return "/admin/villages?saved=1";
   if(action==="bookingAlerts")return "/account?bookingAlertsSaved=1";

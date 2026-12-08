@@ -16,6 +16,12 @@ function setup() {
 const row = (id: number) => db.prepare("SELECT active,worker_category,must_change_password FROM users WHERE id=?").get(id) as { active: number; worker_category: string; must_change_password: number };
 
 describe("מצב עובד", () => {
+  it("עובדים קיימים שומרים על מצבם: לא פעיל נשאר לא פעיל ופעיל נשאר פעיל", () => {
+    const x = setup();
+    const old = Number(db.prepare("INSERT INTO users(name,email,phone,role,password_hash,active) VALUES(?,?,?,?,?,0)").run("ותיק", "old@example.com", "0500000009", "PICKER", "x").lastInsertRowid);
+    expect(workerStatus(row(old))).toBe("INACTIVE");
+    expect(workerStatus(row(x.picker))).toBe("ACTIVE");
+  });
   it("עובד חדש פעיל כברירת מחדל", () => {
     const x = setup();
     expect(workerStatus(row(x.picker))).toBe("ACTIVE");
