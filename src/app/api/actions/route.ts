@@ -168,7 +168,7 @@ export async function POST(req:Request){
     }else if(action==="quantities"){
       const shiftId=positiveId.parse(form.get("shiftId"));const entries:Array<{userId:number;quantity:number;unit:Unit}>=[];
       const userIds=new Set<string>();for(const key of form.keys()){const match=/^qty_(\d+)$/.exec(key);if(match)userIds.add(match[1]!);}
-      for(const uid of userIds){const qtys=form.getAll(`qty_${uid}`);const units=form.getAll(`unit_${uid}`);for(let i=0;i<qtys.length;i++)entries.push({userId:positiveId.parse(uid),quantity:z.coerce.number().finite().nonnegative().max(1_000_000).parse(qtys[i]),unit:unitSchema.parse(units[i])});}
+      for(const uid of userIds){const qtys=form.getAll(`qty_${uid}`);const units=form.getAll(`unit_${uid}`);for(let i=0;i<qtys.length;i++){const qty=String(qtys[i]??"").trim(),unit=String(units[i]??"");if(!qty)continue;if(!unit)throw new Error("יש לבחור יחידת מידה לכל כמות שהוזנה");entries.push({userId:positiveId.parse(uid),quantity:z.coerce.number().finite().nonnegative().max(1_000_000).parse(qty),unit:unitSchema.parse(unit)});}}
       const hourUserIds=new Set<string>();for(const key of form.keys()){const match=/^hoursStart_(\d+)$/.exec(key);if(match)hourUserIds.add(match[1]!);}
       const hours=[...hourUserIds].filter(uid=>form.get(`hoursStart_${uid}`)&&form.get(`hoursEnd_${uid}`)).map(uid=>workerHoursSchema.parse({userId:uid,startTime:form.get(`hoursStart_${uid}`),endTime:form.get(`hoursEnd_${uid}`)}));
       const report=shiftReportSchema.parse({teamLeaderDetails:form.get("teamLeaderDetails")??""});

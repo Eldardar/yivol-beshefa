@@ -63,10 +63,17 @@ describe("מחזור משמרת ודיווח", () => {
     expect(service.totals(x.admin, x.shift)).toEqual([{ unit: "HOURS", produced: 11.5, goal: 12 }]);
   });
 
-  it("דוחה כמות עבור מי שאינו משובץ, דוח חלקי וכמות שלילית", () => {
+  it("שומר דוח חלקי, גם בלי כמויות כלל", () => {
+    const x = setup(); const service = new ShiftService(db); db.prepare("UPDATE shifts SET status='PUBLISHED' WHERE id=?").run(x.shift);
+    service.saveQuantities(x.p1, x.shift, [{ userId: x.p1, quantity: 1, unit: "KG" }]);
+    expect(db.prepare("SELECT user_id,quantity FROM quantities WHERE shift_id=?").all(x.shift)).toEqual([{ user_id: x.p1, quantity: 1 }]);
+    service.saveQuantities(x.p1, x.shift, [], { teamLeaderDetails: "בינתיים" });
+    expect(db.prepare("SELECT count(*) count FROM quantities WHERE shift_id=?").get(x.shift)).toEqual({ count: 0 });
+  });
+
+  it("דוחה כמות עבור מי שאינו משובץ וכמות שלילית", () => {
     const x = setup(); const service = new ShiftService(db); db.prepare("UPDATE shifts SET status='PUBLISHED' WHERE id=?").run(x.shift);
     expect(() => service.saveQuantities(x.p1, x.shift, [{ userId: 999, quantity: 2, unit: "KG" }, { userId: x.p2, quantity: 1, unit: "KG" }])).toThrow("אינו משובץ");
-    expect(() => service.saveQuantities(x.p1, x.shift, [{ userId: x.p1, quantity: 1, unit: "KG" }])).toThrow("כל הקוטפים");
     expect(() => service.saveQuantities(x.p1, x.shift, [{ userId: x.p1, quantity: -1, unit: "KG" }, { userId: x.p2, quantity: 1, unit: "KG" }])).toThrow("כמות");
   });
   it("פרסום ופתיחה מחדש מאמתים מחדש משאבים והתנגשויות",()=>{const x=setup();const service=new ShiftService(db);db.prepare("UPDATE users SET active=0 WHERE id=?").run(x.p2);// A picker deactivated after being assigned stays on the shift and doesn't block publishing.

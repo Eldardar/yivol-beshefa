@@ -58,7 +58,6 @@ export class ShiftService{
   const actor=this.actor(actorId);const shift=this.db.prepare("SELECT leader_id,status FROM shifts WHERE id=?").get(shiftId) as {leader_id:number|null;status:string}|undefined;
   if(!actor?.active||!shift)throw new Error("אין הרשאה");if(shift.status!=="PUBLISHED"&&!(shift.status==="COMPLETED"&&actor.role==="ADMIN"))throw new Error("מצב המשמרת אינו מאפשר דיווח");if(actor.role!=="ADMIN"&&shift.leader_id!==actorId)throw new Error("אין הרשאה");
   const assigned=(this.db.prepare("SELECT user_id FROM shift_pickers WHERE shift_id=? ORDER BY user_id").all(shiftId) as Array<{user_id:number}>).map(x=>x.user_id);
-  if(entries.length===0)throw new Error("יש לדווח עבור כל הקוטפים");
   const allowedUnits=this.reportUnits(shiftId);
   const seen=new Map<number,Set<Unit>>();
   for(const entry of entries){
@@ -67,7 +66,6 @@ export class ShiftService{
    if(!assigned.includes(entry.userId))throw new Error("הקוטף אינו משובץ");
    const units=seen.get(entry.userId)??new Set<Unit>();if(units.has(entry.unit))throw new Error("יחידת מידה כפולה עבור אותו קוטף");units.add(entry.unit);seen.set(entry.userId,units);
   }
-  for(const userId of assigned)if(!seen.has(userId))throw new Error("יש לדווח עבור כל הקוטפים");
   for(const h of hours??[])if(!assigned.includes(h.userId))throw new Error("הקוטף אינו משובץ");
   this.db.transaction(()=>{
    this.db.prepare("DELETE FROM quantities WHERE shift_id=?").run(shiftId);
