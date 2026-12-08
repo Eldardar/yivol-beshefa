@@ -36,7 +36,7 @@ const STATUS_CSS_KEY = Object.fromEntries(OPTIONS.map(o => [o.status, o.cssKey])
 const OVERVIEW_SECTIONS: { key: keyof HousingOverviewDay["workersByStatus"]; label: string; pillClass: string }[] = [
   { key: "inVillage", label: "ישן בכפר", pillClass: "count-pill--available" },
   { key: "maybe", label: "אולי", pillClass: "count-pill--maybe" },
-  { key: "away", label: "חוגג במקום אחר", pillClass: "count-pill--unavailable" },
+  { key: "away", label: "במקום אחר", pillClass: "count-pill--unavailable" },
   { key: "noResponse", label: "לא עדכנו", pillClass: "count-pill--none" }
 ];
 

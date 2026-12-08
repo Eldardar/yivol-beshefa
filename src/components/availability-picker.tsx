@@ -10,7 +10,7 @@ export type AvailabilityMonth = { key: string; label: string; days: Availability
 const WEEKDAYS = ["ראשון", "שני", "שלישי", "רביעי", "חמישי", "שישי"];
 const OPTIONS: { status: Status; label: string; className: string }[] = [
   { status: "AVAILABLE", label: "רוצה לעבוד", className: "status-option--available" },
-  { status: "MAYBE", label: "אולי יש לי תוכניות אחרות", className: "status-option--maybe" },
+  { status: "MAYBE", label: "אולי", className: "status-option--maybe" },
   { status: "UNAVAILABLE", label: "מנוחה", className: "status-option--unavailable" }
 ];
 

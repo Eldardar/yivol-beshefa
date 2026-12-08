@@ -147,7 +147,7 @@ test("לוח זמינות: 60 הימים הבאים, נעילת ימים מחו�
   await pickerPage.reload();await expect(pickerPage.getByRole("radio",{name:"רוצה לעבוד"}).first()).toHaveAttribute("aria-checked","true");
 
   await pickerPage.getByRole("button",{name:"ניקוי הכל"}).click();await expect(pickerPage.locator(".calendar-day--saving")).toHaveCount(0);
-  await pickerPage.reload();await expect(pickerPage.getByRole("radio",{name:"רוצה לעבוד"}).first()).toHaveAttribute("aria-checked","false");await expect(pickerPage.getByRole("radio",{name:"אולי יש לי תוכניות אחרות"}).first()).toHaveAttribute("aria-checked","false");
+  await pickerPage.reload();await expect(pickerPage.getByRole("radio",{name:"רוצה לעבוד"}).first()).toHaveAttribute("aria-checked","false");await expect(pickerPage.getByRole("radio",{name:"אולי"}).first()).toHaveAttribute("aria-checked","false");
  }finally{await context.close();}
 });
 

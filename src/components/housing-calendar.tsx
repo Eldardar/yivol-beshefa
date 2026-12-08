@@ -31,7 +31,7 @@ export const carryPriceOverride = (previous: HousingEntry, next: HousingEntry): 
 export function statusLabel(status: Status, cost: number | null) {
   if (status === "IN_VILLAGE") return cost === null ? "ישן בכפר" : `ישן בכפר ${cost} 🪙`;
   if (status === "MAYBE") return "אולי";
-  return "חוגג את החיים במקום אחר";
+  return "במקום אחר";
 }
 
 async function saveDay(csrf: string, date: string, status: Status | null, sleepingOptionId: number | null): Promise<void> {
