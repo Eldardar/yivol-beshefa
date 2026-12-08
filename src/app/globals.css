@@ -696,8 +696,8 @@ form[aria-busy="true"] button:not([type="button"]) { opacity: .6; pointer-events
 
 /* Toggle switch — e.g. table filter toggles */
 .switch-row { display: flex; align-items: center; gap: var(--space-2); }
-.worker-status-select { width: auto; min-width: 8.5rem; }
-.worker-status-select.is-inactive { color: var(--neutral-700); background: var(--neutral-200); }
+.status-select { width: auto; min-width: 8.5rem; }
+.status-select.is-inactive { color: var(--neutral-700); background: var(--neutral-200); }
 .switch { position: relative; display: inline-flex; flex: none; width: 2.5rem; height: 1.5rem; }
 .switch input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
 .switch-track {

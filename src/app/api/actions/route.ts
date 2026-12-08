@@ -22,6 +22,8 @@ import { requestBodyIssue, requestUrl } from "@/lib/http";
 import { isMapsLink, locationCoordinates, type Coordinates } from "@/lib/geo";
 import { paidHours } from "@/lib/hours";
 import { WORKER_STATUSES } from "@/lib/worker-status";
+import { FARM_STATUSES } from "@/lib/farm-status";
+import { setFarmStatus } from "@/lib/services/farm-status";
 
 export const runtime="nodejs";
 const positiveId=z.coerce.number().int().positive();
@@ -54,7 +56,7 @@ function destination(action:string,form:FormData):string {
   if(action==="bookingAlerts")return "/account?bookingAlertsSaved=1";
   if(action==="adminNotificationEmails")return "/account?adminEmailsSaved=1";
   if(action.startsWith("booking"))return "/admin/bookings?saved=1";
-  if(action.startsWith("farm")||action.startsWith("plantationField"))return "/admin/resources?saved=1";
+  if(action.startsWith("farm")||action==="setFarmStatus"||action.startsWith("plantationField"))return "/admin/resources?saved=1";
   if(action==="quantities")return `/admin/shifts?saved=1&shift=${Number(form.get("shiftId"))||""}`;
   if(action.startsWith("shift"))return "/admin/shifts?saved=1";
   if(action==="selfReport")return "/history?saved=1";
@@ -146,6 +148,9 @@ export async function POST(req:Request){
     }else if(action==="setWorkerStatus"){
       const userId=positiveId.parse(form.get("userId"));const status=z.enum(WORKER_STATUSES).parse(form.get("status"));
       new AdminService(database).setWorkerStatus(user.id,userId,status);
+    }else if(action==="setFarmStatus"){
+      const farmId=positiveId.parse(form.get("farmId"));const status=z.enum(FARM_STATUSES).parse(form.get("status"));
+      setFarmStatus(database,user.id,farmId,status);
     }else if(action==="approveSignup"){
       const targetId=positiveId.parse(form.get("userId"));
       const result=new SignupService(database).approve(user.id,targetId);

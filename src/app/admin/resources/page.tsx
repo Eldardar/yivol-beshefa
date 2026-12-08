@@ -11,7 +11,7 @@ export default async function Resources({ searchParams }: { searchParams: Promis
   const { saved, error, warning } = await searchParams;
   const database = db();
 
-  const farms = database.prepare("SELECT id,name,contact_person,phone,address,navigation_link,notes,active FROM farms ORDER BY active DESC,name").all() as FarmRow[];
+  const farms = database.prepare("SELECT id,name,contact_person,phone,address,navigation_link,notes,active,farm_category FROM farms ORDER BY active DESC,name").all() as FarmRow[];
   const plantationFields = database.prepare("SELECT id,farm_id,name,fruit_type,fruit_subtype,size,location,latitude,longitude,details,active FROM plantation_fields ORDER BY id DESC").all() as Array<Omit<PlantationFieldRow, "company_rates">>;
 
   const companyRateRows = database.prepare("SELECT field_id,unit,rate_nis FROM field_company_rates").all() as Array<{ field_id: number; unit: Unit; rate_nis: number }>;

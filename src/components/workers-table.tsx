@@ -8,8 +8,8 @@ import type { XlsxSheet } from "@/lib/xlsx";
 import { ResetPickerPassword } from "./reset-picker-password";
 import { AddWorkerButton } from "./add-worker-button";
 import { EditWorkerButton } from "./edit-worker-button";
-import { WorkerStatusSelect } from "./worker-status-select";
-import { WORKER_STATUS_LABEL, workerStatus, type WorkerCategory } from "@/lib/worker-status";
+import { StatusSelect } from "./status-select";
+import { WORKER_STATUSES, WORKER_STATUS_LABEL, workerStatus, type WorkerCategory } from "@/lib/worker-status";
 import { ShowArchivedToggle } from "./show-archived-toggle";
 import { ChevronDownIcon } from "./icons";
 import { DeleteRecordButton } from "./delete-record-button";
@@ -114,7 +114,7 @@ export function WorkersTable({ users, shiftsByUser, csrf, currentUserId }: { use
                 </div>
               ) : (
                 <div className="record-card-actions">
-                  <WorkerStatusSelect csrf={csrf} userId={row.id} status={workerStatus(row)} disabled={row.id === currentUserId} />
+                  <WorkerStatus csrf={csrf} row={row} disabled={row.id === currentUserId} />
                   <EditWorkerButton csrf={csrf} worker={row} />
                   {row.role === "PICKER" && Boolean(row.active) && <ResetPickerPassword csrf={csrf} userId={row.id} />}
                 </div>
@@ -155,7 +155,7 @@ export function WorkersTable({ users, shiftsByUser, csrf, currentUserId }: { use
                     <td>{row.role === "ADMIN" ? "מנהל" : "עובד"}</td>
                     <td>{row.email}</td>
                     <td><span dir="ltr" className="ltr-field">{row.phone}</span></td>
-                    <td>{row.signup_pending ? <SignupStatus worker={row} /> : <WorkerStatusSelect csrf={csrf} userId={row.id} status={workerStatus(row)} disabled={row.id === currentUserId} />}</td>
+                    <td>{row.signup_pending ? <SignupStatus worker={row} /> : <WorkerStatus csrf={csrf} row={row} disabled={row.id === currentUserId} />}</td>
                     <td>
                       <div className="actions-cell">
                         {row.signup_pending ? <SignupActions csrf={csrf} worker={row} /> : (
@@ -182,6 +182,11 @@ export function WorkersTable({ users, shiftsByUser, csrf, currentUserId }: { use
       </div>
     </div>
   );
+}
+
+function WorkerStatus({ csrf, row, disabled }: { csrf: string; row: WorkerRow; disabled: boolean }) {
+  return <StatusSelect csrf={csrf} action="setWorkerStatus" idField="userId" id={row.id} status={workerStatus(row)} statuses={WORKER_STATUSES} labels={WORKER_STATUS_LABEL}
+    inactiveConfirm="להעביר את העובד/ת ללא פעיל? האפליקציה תיסגר עבורו/ה." ariaLabel="מצב עובד" disabled={disabled} />;
 }
 
 function WorkerDetails({ csrf, worker, past, future }: { csrf: string; worker: WorkerRow; past: WorkerShiftRow[]; future: WorkerShiftRow[] }) {

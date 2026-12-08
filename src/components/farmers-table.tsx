@@ -7,14 +7,21 @@ import { EditPlantationFieldButton } from "./edit-plantation-field-button";
 import { LocationValue } from "./location-value";
 import { FieldFinancialsButton } from "./field-financials-button";
 import { ActiveSwitch } from "./active-switch";
+import { StatusSelect } from "./status-select";
+import { FARM_STATUSES, FARM_STATUS_LABEL, farmStatus, type FarmCategory } from "@/lib/farm-status";
 import { ShowArchivedToggle } from "./show-archived-toggle";
 import { ChevronDownIcon } from "./icons";
 import { DeleteRecordButton } from "./delete-record-button";
 import type { Unit } from "@/lib/units";
 
-export type FarmRow = { id: number; name: string; contact_person: string; phone: string; address: string; navigation_link: string | null; notes: string; active: number };
+export type FarmRow = { id: number; name: string; contact_person: string; phone: string; address: string; navigation_link: string | null; notes: string; active: number; farm_category: FarmCategory };
 export type PlantationFieldRow = { id: number; farm_id: number; name: string; fruit_type: string; fruit_subtype: string; size: number | null; location: string; latitude: number | null; longitude: number | null; details: string; active: number; company_rates: Partial<Record<Unit, number>> };
 export type PlantationFieldsByFarm = Record<number, PlantationFieldRow[]>;
+
+function FarmStatus({ csrf, row }: { csrf: string; row: FarmRow }) {
+  return <StatusSelect csrf={csrf} action="setFarmStatus" idField="farmId" id={row.id} status={farmStatus(row)} statuses={FARM_STATUSES} labels={FARM_STATUS_LABEL}
+    inactiveConfirm={`להעביר את "${row.name}" ללא פעיל?`} ariaLabel="מצב חקלאי" />;
+}
 
 export function FarmersTable({ farms, plantationFieldsByFarm, csrf }: { farms: FarmRow[]; plantationFieldsByFarm: PlantationFieldsByFarm; csrf: string }) {
   const [expanded, setExpanded] = useState<number | null>(null);
@@ -58,7 +65,7 @@ export function FarmersTable({ farms, plantationFieldsByFarm, csrf }: { farms: F
                 </button>
               </div>
               <div className="record-card-actions">
-                <ActiveSwitch csrf={csrf} entity="FARM" id={row.id} active={Boolean(row.active)} />
+                <FarmStatus csrf={csrf} row={row} />
                 <EditFarmerButton csrf={csrf} farm={row} />
               </div>
               {isOpen && (
@@ -100,7 +107,7 @@ export function FarmersTable({ farms, plantationFieldsByFarm, csrf }: { farms: F
                     <td>{row.contact_person}</td>
                     <td><span dir="ltr" className="ltr-field">{row.phone}</span></td>
                     <td>{row.address}</td>
-                    <td><ActiveSwitch csrf={csrf} entity="FARM" id={row.id} active={Boolean(row.active)} /></td>
+                    <td><FarmStatus csrf={csrf} row={row} /></td>
                     <td>
                       <div className="actions-cell">
                         <EditFarmerButton csrf={csrf} farm={row} />

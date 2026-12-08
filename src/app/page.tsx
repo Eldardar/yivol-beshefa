@@ -49,7 +49,9 @@ export default async function Home() {
       totalPickers: (database.prepare("SELECT count(*) n FROM users WHERE role='PICKER'").get() as { n: number }).n,
       shifts: (database.prepare("SELECT count(*) n FROM shifts WHERE status='PUBLISHED' AND date>=?").get(today) as { n: number }).n,
       shiftWorkers: (database.prepare("SELECT count(*) n FROM shift_pickers sp JOIN shifts s ON s.id=sp.shift_id WHERE s.status='PUBLISHED' AND s.date>=?").get(today) as { n: number }).n,
-      farms: (database.prepare("SELECT count(*) n FROM farms WHERE active=1").get() as { n: number }).n,
+      // Seasonal farmers stay available for shifts but aren't counted as active farmers.
+      farms: (database.prepare("SELECT count(*) n FROM farms WHERE active=1 AND farm_category='REGULAR'").get() as { n: number }).n,
+      openFarms: (database.prepare("SELECT count(*) n FROM farms WHERE active=1").get() as { n: number }).n,
       journalToday: (database.prepare("SELECT count(*) n FROM journal_entries WHERE created_at>=? AND created_at<?").get(dayStartUtc, dayEndUtc) as { n: number }).n,
     };
     const goal = new AdminService(database).goal(user.id);
@@ -87,7 +89,8 @@ export default async function Home() {
           </Link>
           <Link className="kpi-card" href="/admin/resources">
             <span className="kpi-label">חקלאים פעילים</span>
-            <div className="metric">{stats.farms}</div>
+            <div className="metric">{stats.farms}/{stats.openFarms}</div>
+            <span className="kpi-sublabel">{stats.openFarms - stats.farms} עונתיים</span>
           </Link>
           <article className="kpi-card">
             <span className="kpi-label">מחשבות שנכתבו היום</span>
