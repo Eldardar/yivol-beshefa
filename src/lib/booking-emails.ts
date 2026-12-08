@@ -6,7 +6,8 @@ import { escapeHtml } from "@/lib/http";
 import type { GuestBooking } from "@/lib/services/guest-bookings";
 
 // Emails about guest bookings: the guest hears when the booking is received, confirmed or cancelled;
-// admins who opted in hear about every new booking, with a link to manage it.
+// the admin notification list (see AdminNotificationEmailService) and admins who opted in hear about every
+// new booking, with a link to manage it.
 
 function details(b: GuestBooking): Array<[string, string]> {
   const free = b.nights - b.paidNights;
@@ -22,19 +23,12 @@ function details(b: GuestBooking): Array<[string, string]> {
   ];
 }
 
-const asText = (rows: Array<[string, string]>) => rows.map(([k, v]) => `${k}: ${v}`).join("\n");
-const asHtml = (rows: Array<[string, string]>) =>
+export const asText = (rows: Array<[string, string]>) => rows.map(([k, v]) => `${k}: ${v}`).join("\n");
+export const asHtml = (rows: Array<[string, string]>) =>
   `<table cellpadding="4" style="border-collapse:collapse">${rows.map(([k, v]) => `<tr><td style="font-weight:600;padding-inline-end:16px">${escapeHtml(k)}</td><td>${escapeHtml(v)}</td></tr>`).join("")}</table>`;
 const wrap = (body: string) => `<div dir="rtl" style="font-family:Arial,sans-serif;font-size:15px;line-height:1.6">${body}</div>`;
 
-const DEFAULT_SYSTEM_EMAIL = "yevul.beshefa@gmail.com";
-
-/** The system inbox that receives every new booking (BOOKINGS_EMAIL overrides it). */
-export function systemBookingEmail(): string {
-  return (process.env.BOOKINGS_EMAIL?.trim() || DEFAULT_SYSTEM_EMAIL).toLowerCase();
-}
-
-async function send(to: string, subject: string, text: string, html: string): Promise<void> {
+export async function send(to: string, subject: string, text: string, html: string): Promise<void> {
   const sent = await sendEmail({ to, subject, text, html: wrap(html) });
   if (!sent) console.log(`[dev] לא הוגדר שירות דוא״ל; הודעה ל-${to}: ${subject}\n${text}`);
 }

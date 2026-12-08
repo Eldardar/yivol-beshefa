@@ -420,6 +420,11 @@ a.card:hover, a.card:focus-visible, a.kpi-card:hover, a.kpi-card:focus-visible {
 .btn-sm { min-height: 40px; padding: 0 var(--space-4); font-size: 0.9375rem; }
 .btn-icon-leading { display: inline-flex; align-items: center; gap: var(--space-2); }
 
+.email-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
+.email-list-row { display: flex; align-items: center; gap: var(--space-2); }
+.email-list-row > .input { flex: 1; min-width: 0; }
+.email-list-row > .icon-btn { flex-shrink: 0; }
+
 .icon-btn {
   display: inline-flex;
   align-items: center;

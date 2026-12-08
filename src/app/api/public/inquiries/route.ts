@@ -1,10 +1,12 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/server";
 import { hashToken } from "@/lib/security";
-import { isSameSite, requestBodyIssue, trustedClientIp } from "@/lib/http";
-import { isSitePath, siteLink, siteOrigin } from "@/lib/hosts";
+import { isSameSite, requestBodyIssue, requestUrl, trustedClientIp } from "@/lib/http";
+import { appLink, isSitePath, siteLink, siteOrigin } from "@/lib/hosts";
 import { inquiryErrors, inquiryFromForm, inquirySchema, isInquiryKind } from "@/lib/site-inquiries";
 import { SiteInquiryService } from "@/lib/services/site-inquiries";
+import { AdminNotificationEmailService } from "@/lib/services/admin-notification-emails";
+import { sendNewInquiryAdminEmail } from "@/lib/inquiry-emails";
 
 export const runtime = "nodejs";
 const MAX_BODY = 16_384;
@@ -38,12 +40,18 @@ export async function POST(req: Request) {
   if (!parsed.success) return reply(422, { ok: false, error: "invalid", fields: inquiryErrors(parsed.error) }, { path, query: "error=invalid" });
 
   const ip = trustedClientIp(req);
+  const database = db();
   try {
-    const stored = new SiteInquiryService(db()).create(parsed.data, ip ? hashToken(`site-inquiry:${ip}`) : null);
+    const stored = new SiteInquiryService(database).create(parsed.data, ip ? hashToken(`site-inquiry:${ip}`) : null);
     if (!stored) return reply(429, { ok: false, error: "rate" }, { path, query: "error=rate" });
   } catch (error) {
     console.error("שמירת פנייה מהאתר נכשלה", error);
     return reply(500, { ok: false, error: "server" }, { path, query: "error=server" });
   }
+
+  // Email the admin notification list after the inquiry is stored; a failed email never fails the submission.
+  const manageUrl = (() => { const link = appLink("/admin/inquiries"); return link.startsWith("/") ? requestUrl(link, req).toString() : link; })();
+  await Promise.allSettled(new AdminNotificationEmailService(database).list().map(email => sendNewInquiryAdminEmail(email, parsed.data, manageUrl)))
+    .then(results => results.forEach(r => { if (r.status === "rejected") console.error("שליחת התראה על פנייה מהאתר נכשלה", r.reason); }));
   return reply(200, { ok: true }, { path, query: sentQuery });
 }

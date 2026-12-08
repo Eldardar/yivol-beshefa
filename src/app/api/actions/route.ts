@@ -9,6 +9,7 @@ import { PickerService } from "@/lib/services/picker";
 import { SchedulingService } from "@/lib/services/scheduling";
 import { VillageService } from "@/lib/services/villages";
 import { GuestBookingService } from "@/lib/services/guest-bookings";
+import { AdminNotificationEmailService } from "@/lib/services/admin-notification-emails";
 import { sendBookingStatusEmail } from "@/lib/booking-emails";
 import { AdminEventService } from "@/lib/services/admin-events";
 import { ShiftService } from "@/lib/services/shifts";
@@ -50,6 +51,7 @@ function destination(action:string,form:FormData):string {
   if(action.startsWith("vehicle"))return "/admin/transport?saved=1";
   if(action.startsWith("village"))return "/admin/villages?saved=1";
   if(action==="bookingAlerts")return "/account?bookingAlertsSaved=1";
+  if(action==="adminNotificationEmails")return "/account?adminEmailsSaved=1";
   if(action.startsWith("booking"))return "/admin/bookings?saved=1";
   if(action.startsWith("farm")||action.startsWith("plantationField"))return "/admin/resources?saved=1";
   if(action==="quantities")return `/admin/shifts?saved=1&shift=${Number(form.get("shiftId"))||""}`;
@@ -117,6 +119,9 @@ export async function POST(req:Request){
     }else if(action==="bookingAlerts"){
       if(user.role!=="ADMIN")throw new Error("אין הרשאה");
       new GuestBookingService(database).saveAlertSettings(user.id,{push:form.get("push")==="1",email:form.get("email")==="1"});
+    }else if(action==="adminNotificationEmails"){
+      if(user.role!=="ADMIN")throw new Error("אין הרשאה");
+      new AdminNotificationEmailService(database).save(user.id,form.getAll("notificationEmail"));
     }else if(action==="adminEventCreate"||action==="adminEventUpdate"){
       const eventId=action==="adminEventUpdate"?positiveId.parse(form.get("eventId")):null;
       new AdminEventService(database).save(user.id,eventId,{name:form.get("name"),startDate:form.get("startDate"),endDate:form.get("endDate"),isPublished:form.get("isPublished")==="1",details:form.get("details")??""});

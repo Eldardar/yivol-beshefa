@@ -7,7 +7,8 @@ import { jerusalemDate } from "@/lib/dates";
 import { bookingRequestSchema, type BookingErrorKey } from "@/lib/guest-bookings";
 import { BookingUnavailableError, GuestBookingService, bookingSummary } from "@/lib/services/guest-bookings";
 import { pushToUsers } from "@/lib/push";
-import { sendBookingReceivedEmail, sendNewBookingAdminEmail, systemBookingEmail } from "@/lib/booking-emails";
+import { sendBookingReceivedEmail, sendNewBookingAdminEmail } from "@/lib/booking-emails";
+import { AdminNotificationEmailService } from "@/lib/services/admin-notification-emails";
 
 export const runtime = "nodejs";
 const MAX_BODY = 8_192;
@@ -50,9 +51,9 @@ export async function POST(req: Request) {
   if (!result) return NextResponse.json({ ok: false, error: "rate" }, { status: 429 });
 
   const { booking, recipients } = result;
-  // The system inbox hears about every booking; admins who opted in are added, without sending anyone two copies.
-  const system = systemBookingEmail();
-  const adminEmails = [...new Set([system, ...recipients.filter(a => a.emailAlerts).map(a => a.email.trim().toLowerCase())])];
+  // The admin notification list (set on the account page) hears about every booking; admins who opted in are
+  // added, without sending anyone two copies.
+  const adminEmails = [...new Set([...new AdminNotificationEmailService(database).list(), ...recipients.filter(a => a.emailAlerts).map(a => a.email.trim().toLowerCase())])];
   const manageUrl = (() => { const link = appLink(`/admin/bookings#booking-${booking.id}`); return link.startsWith("/") ? requestUrl(link, req).toString() : link; })();
   // Notify after the booking is stored; a failed email or push never fails the booking.
   await Promise.allSettled([

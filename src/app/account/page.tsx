@@ -10,18 +10,21 @@ import { ThemeSwitcher } from "@/components/theme-switcher";
 import { THEME_COOKIE, parseThemePreference } from "@/lib/sun-theme";
 import { ActionForm } from "@/components/action-form";
 import { GuestBookingService } from "@/lib/services/guest-bookings";
+import { AdminNotificationEmailService, MAX_NOTIFICATION_EMAILS } from "@/lib/services/admin-notification-emails";
+import { AdminEmailsField } from "@/components/admin-emails-field";
 
 export const dynamic = "force-dynamic";
 
-export default async function Account({ searchParams }: { searchParams: Promise<{ error?: string; detailsError?: string; detailsSaved?: string; bankError?: string; bankSaved?: string; bookingAlertsSaved?: string }> }) {
+export default async function Account({ searchParams }: { searchParams: Promise<{ error?: string; detailsError?: string; detailsSaved?: string; bankError?: string; bankSaved?: string; bookingAlertsSaved?: string; adminEmailsSaved?: string }> }) {
   const user = await requireUser();
   const csrf = await csrfValue();
-  const { error, detailsError, detailsSaved, bankError, bankSaved, bookingAlertsSaved } = await searchParams;
+  const { error, detailsError, detailsSaved, bankError, bankSaved, bookingAlertsSaved, adminEmailsSaved } = await searchParams;
   const pickers = new PickerService(db());
   const personalDetails = pickers.personalDetails(user.id);
   const bankDetails = pickers.bankDetails(user.id);
   const themePref = user.role === "ADMIN" ? parseThemePreference((await cookies()).get(THEME_COOKIE)?.value) : null;
   const bookingAlerts = user.role === "ADMIN" ? new GuestBookingService(db()).alertSettings(user.id) : null;
+  const adminEmails = user.role === "ADMIN" ? new AdminNotificationEmailService(db()).list() : null;
 
   return (
     <AppShell user={user}>
@@ -50,6 +53,20 @@ export default async function Account({ searchParams }: { searchParams: Promise<
             <input type="hidden" name="action" value="bookingAlerts" />
             <label className="checkbox-row"><input type="checkbox" name="push" value="1" defaultChecked={bookingAlerts.push} /><span>התראת דחיפה לטלפון ולדפדפן</span></label>
             <label className="checkbox-row"><input type="checkbox" name="email" value="1" defaultChecked={bookingAlerts.email} /><span>הודעה בדוא״ל ל-<span dir="ltr">{user.email}</span></span></label>
+            <div><button className="btn">שמירה</button></div>
+          </ActionForm>
+        </section>
+      )}
+      {adminEmails && (
+        <section className="card" id="admin-emails">
+          <h2>כתובות דוא״ל של מנהלים להתראות</h2>
+          <p className="muted">כל הכתובות ברשימה מקבלות בדוא״ל התראות ועדכונים למנהלים: הזמנות אירוח חדשות ופניות חדשות מהאתר. הכתובות לא חייבות להיות של משתמשים באפליקציה. ההגדרה משותפת לכל המנהלים.</p>
+          {adminEmailsSaved && <p className="alert" role="status">רשימת הכתובות נשמרה</p>}
+          {adminEmails.length === 0 && <p className="alert" role="status">הרשימה ריקה: אף כתובת לא מקבלת כרגע התראות בדוא״ל (מלבד מנהלים שבחרו לקבל הודעות על הזמנות לכתובת שלהם).</p>}
+          <ActionForm className="stack">
+            <input type="hidden" name="csrf" value={csrf} />
+            <input type="hidden" name="action" value="adminNotificationEmails" />
+            <AdminEmailsField key={adminEmails.join(",")} initial={adminEmails} name="notificationEmail" max={MAX_NOTIFICATION_EMAILS} />
             <div><button className="btn">שמירה</button></div>
           </ActionForm>
         </section>
