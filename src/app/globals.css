@@ -531,7 +531,19 @@ a.card:hover, a.card:focus-visible, a.kpi-card:hover, a.kpi-card:focus-visible {
 .input:focus-visible { outline: none; border-color: var(--color-primary); box-shadow: 0 0 0 3px var(--color-primary-surface); }
 textarea.input { min-height: 6rem; padding-block: var(--space-3); resize: vertical; }
 .input.textarea-autogrow { min-height: 48px; max-height: 16rem; resize: none; overflow-y: auto; transition: height var(--duration-fast) var(--ease-standard); }
-select.input { appearance: auto; }
+select.input {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-inline-end: 2.75rem;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%236b6f68' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-size: 1rem;
+  background-position: left 1rem center; /* inline-end in RTL */
+}
+select.input:dir(ltr) { background-position: right 1rem center; }
+:root[data-theme="dark"] select.input {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23b9bdb5' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+}
 .input[type="search"] { border-radius: var(--radius-full); }
 
 /* ==========================================================================
@@ -697,7 +709,7 @@ form[aria-busy="true"] button:not([type="button"]) { opacity: .6; pointer-events
 /* Toggle switch — e.g. table filter toggles */
 .switch-row { display: flex; align-items: center; gap: var(--space-2); }
 .status-select { width: auto; min-width: 8.5rem; }
-.status-select.is-inactive { color: var(--neutral-700); background: var(--neutral-200); }
+.status-select.is-inactive { color: var(--neutral-700); background-color: var(--neutral-200); }
 .switch { position: relative; display: inline-flex; flex: none; width: 2.5rem; height: 1.5rem; }
 .switch input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
 .switch-track {

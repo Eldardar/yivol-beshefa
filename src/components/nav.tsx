@@ -44,13 +44,15 @@ function Sidebar({ user, avatarVersion, csrf, hasUnread, notificationsHref, badg
       </Link>
       <SidebarNavLinks role={user.role} badges={badges} />
       <div className="sidebar-footer">
-        <Link href={notificationsHref} className="sidebar-nav-link">
-          <span className="notif-icon-wrap">
-            <BellIcon size={22} />
-            {hasUnread && <span className="notif-dot" aria-hidden="true" />}
-          </span>
-          <span>התראות</span>
-        </Link>
+        {user.role !== "ADMIN" && (
+          <Link href={notificationsHref} className="sidebar-nav-link">
+            <span className="notif-icon-wrap">
+              <BellIcon size={22} />
+              {hasUnread && <span className="notif-dot" aria-hidden="true" />}
+            </span>
+            <span>התראות</span>
+          </Link>
+        )}
         <Link href="/account" className="sidebar-nav-link">
           <UserAvatar userId={user.id} name={user.name} avatarVersion={avatarVersion} size="xs" />
           <span>{user.name.trim().split(/\s+/)[0]}</span>
@@ -91,6 +93,8 @@ export async function AppShell({ user, children }: { user: SessionUser; children
     ...(new SiteInquiryService(db()).openCount() > 0 ? ["/admin/inquiries"] : []),
     // ונקודה על "הזמנות אירוח" כשיש הזמנות שממתינות לתשלום
     ...(new GuestBookingService(db()).pendingCount() > 0 ? ["/admin/bookings"] : []),
+    // ונקודה על "התראות" (ועל "התקשרות") כשיש התראות שלא נקראו
+    ...(hasUnread ? ["/admin/notifications"] : []),
   ] : [];
   const moved = (await cookies()).has(MOVED_COOKIE);
   const host = moved ? new URL(canonicalOrigin() ?? "http://localhost").host : "";

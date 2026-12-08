@@ -3,7 +3,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import type { ComponentType } from "react";
-import { HomeIcon, CalendarIcon, CalendarDaysIcon, ClipboardListIcon, HistoryIcon, UsersIcon, SproutIcon, TruckIcon, BarChartIcon, ChevronDownIcon, HouseIcon, TentIcon, KeyIcon, DollarIcon, ShoppingBagIcon, CameraIcon, BookOpenIcon } from "./icons";
+import { HomeIcon, CalendarIcon, CalendarDaysIcon, ClipboardListIcon, HistoryIcon, UsersIcon, SproutIcon, TruckIcon, BarChartIcon, ChevronDownIcon, HouseIcon, TentIcon, KeyIcon, DollarIcon, ShoppingBagIcon, CameraIcon, BookOpenIcon, BellIcon } from "./icons";
 
 export type NavChild = { href: string; label: string; icon: ComponentType<{ size?: number; className?: string }> };
 export type NavItem = { href: string; label: string; icon: ComponentType<{ size?: number; className?: string }>; children?: NavChild[] };
@@ -36,13 +36,6 @@ const PICKER_NAV: NavItem[] = [
 const ADMIN_NAV: NavItem[] = [
   { href: "/admin/users", label: "עובדים", icon: UsersIcon },
   { href: "/admin/resources", label: "חקלאים", icon: SproutIcon },
-  { href: "/admin/transport", label: "תחבורה", icon: TruckIcon },
-  { href: "/admin/villages", label: "כפרים", icon: TentIcon },
-  { href: "/admin/bookings", label: "הזמנות אירוח", icon: KeyIcon },
-  { href: "/admin/expenses", label: "הוצאות", icon: DollarIcon },
-  { href: "/store", label: "חנות", icon: ShoppingBagIcon },
-  { href: "/admin/content", label: "תוכן", icon: CameraIcon },
-  { href: "/admin/inquiries", label: "פניות מהאתר", icon: BookOpenIcon },
   { href: "/calendar", label: "לוח חודשי", icon: CalendarDaysIcon },
   {
     href: "/admin/shifts",
@@ -54,6 +47,18 @@ const ADMIN_NAV: NavItem[] = [
       { href: "/admin/housing", label: "ניהול שיבוצי מגורים", icon: HouseIcon },
     ],
   },
+  {
+    href: "/admin/villages",
+    label: "כפרים",
+    icon: TentIcon,
+    children: [
+      { href: "/admin/villages", label: "ניהול כפרים", icon: TentIcon },
+      { href: "/admin/bookings", label: "הזמנות אירוח", icon: KeyIcon },
+      { href: "/admin/inquiries", label: "פניות מהאתר", icon: BookOpenIcon },
+    ],
+  },
+  { href: "/admin/transport", label: "תחבורה", icon: TruckIcon },
+  { href: "/admin/expenses", label: "הוצאות", icon: DollarIcon },
   {
     href: "/admin/reports",
     label: "דוחות",
@@ -67,13 +72,23 @@ const ADMIN_NAV: NavItem[] = [
       { href: "/admin/reports/hosting", label: "דוח אירוח", icon: KeyIcon },
     ],
   },
+  {
+    href: "/admin/content",
+    label: "התקשרות",
+    icon: BellIcon,
+    children: [
+      { href: "/store", label: "חנות", icon: ShoppingBagIcon },
+      { href: "/admin/content", label: "תוכן", icon: CameraIcon },
+      { href: "/admin/notifications", label: "התראות", icon: BellIcon },
+    ],
+  },
 ];
 
-function NavIcon({ item, badge }: { item: NavItem; badge: boolean }) {
-  if (!badge) return <item.icon size={22} />;
+function NavIcon({ item, badge, size = 22 }: { item: NavItem | NavChild; badge: boolean; size?: number }) {
+  if (!badge) return <item.icon size={size} />;
   return (
     <span className="notif-icon-wrap">
-      <item.icon size={22} />
+      <item.icon size={size} />
       <span className="notif-dot" aria-hidden="true" />
     </span>
   );
@@ -90,6 +105,11 @@ function isActive(pathname: string, href: string) {
 
 function isChildActive(pathname: string, href: string) {
   return pathname === href;
+}
+
+// a group lights up red when any of its children has something new
+function hasBadge(item: NavItem, badges: string[]) {
+  return item.children ? item.children.some(child => badges.includes(child.href)) : badges.includes(item.href);
 }
 
 function groupActive(pathname: string, item: NavItem) {
@@ -123,7 +143,7 @@ export function SidebarNavLinks({ role, badges = [] }: { role: Role; badges?: st
                 aria-expanded={isOpen}
                 onClick={() => toggle(item.href)}
               >
-                <item.icon size={22} />
+                <NavIcon item={item} badge={hasBadge(item, badges)} />
                 <span>{item.label}</span>
                 <ChevronDownIcon size={16} className={`sidebar-nav-chevron${isOpen ? " is-open" : ""}`} />
               </button>
@@ -138,7 +158,7 @@ export function SidebarNavLinks({ role, badges = [] }: { role: Role; badges?: st
                         className={`sidebar-nav-sublink${childActive ? " is-active" : ""}`}
                         aria-current={childActive ? "page" : undefined}
                       >
-                        <child.icon size={18} />
+                        <NavIcon item={child} badge={badges.includes(child.href)} size={18} />
                         <span>{child.label}</span>
                       </Link>
                     );
@@ -187,7 +207,7 @@ export function BottomNavLinks({ role, badges = [] }: { role: Role; badges?: str
                 aria-expanded={isOpen}
                 onClick={() => setOpenHref(isOpen ? null : item.href)}
               >
-                <item.icon size={22} />
+                <NavIcon item={item} badge={hasBadge(item, badges)} />
                 <span>{item.label}</span>
               </button>
               {isOpen && (
@@ -200,7 +220,7 @@ export function BottomNavLinks({ role, badges = [] }: { role: Role; badges?: str
                       role="menuitem"
                       onClick={() => setOpenHref(null)}
                     >
-                      <child.icon size={18} />
+                      <NavIcon item={child} badge={badges.includes(child.href)} size={18} />
                       <span>{child.label}</span>
                     </Link>
                   ))}
