@@ -420,10 +420,65 @@ a.card:hover, a.card:focus-visible, a.kpi-card:hover, a.kpi-card:focus-visible {
 .btn-sm { min-height: 40px; padding: 0 var(--space-4); font-size: 0.9375rem; }
 .btn-icon-leading { display: inline-flex; align-items: center; gap: var(--space-2); }
 
-.email-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
-.email-list-row { display: flex; align-items: center; gap: var(--space-2); }
-.email-list-row > .input { flex: 1; min-width: 0; }
-.email-list-row > .icon-btn { flex-shrink: 0; }
+/* Chip ("tag") input: addresses become removable chips inside a box that looks like one .input. */
+.chip-input {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 48px;
+  padding: var(--space-2);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  cursor: text;
+  transition: border-color var(--duration-fast) var(--ease-standard), box-shadow var(--duration-fast) var(--ease-standard);
+}
+.chip-input:focus-within { border-color: var(--color-primary); box-shadow: 0 0 0 3px var(--color-primary-surface); }
+.chip-input.invalid { border-color: var(--color-danger); }
+.chip-input-text {
+  flex: 1 0 10rem;
+  min-width: 0;
+  min-height: 32px;
+  border: 0;
+  outline: none;
+  background: transparent;
+  padding: 0 var(--space-1);
+  font: var(--text-body);
+  color: var(--color-text-primary);
+}
+.chip-input-text::placeholder { color: var(--neutral-500); }
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  max-width: 100%;
+  min-height: 32px;
+  padding-inline: var(--space-3) var(--space-1);
+  border-radius: var(--radius-full);
+  background: var(--color-primary-surface);
+  color: var(--color-text-primary);
+  font-size: 0.9375rem;
+  cursor: default;
+}
+.chip-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chip-remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 24px;
+  height: 24px;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: inherit;
+  padding: 0;
+  cursor: pointer;
+}
+.chip-remove:hover { background: var(--color-danger-surface); color: var(--color-danger); }
+.chip-remove:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 1px; }
+.chip-input-error { margin: 0; color: var(--color-danger); font-size: 0.9375rem; }
 
 .icon-btn {
   display: inline-flex;
