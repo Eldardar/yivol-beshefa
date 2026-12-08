@@ -24,7 +24,7 @@ export async function POST(req: Request) {
     auth.assertCsrf(token, String(body.csrf ?? ""));
     const admin = new AdminService(database);
     if (body.clear === true) admin.clearGoal(user.id);
-    else admin.setGoal(user.id, { startDate: body.startDate, endDate: body.endDate, goals: body.goals });
+    else admin.setGoal(user.id, { name: body.name, showToWorkers: body.showToWorkers, startDate: body.startDate, endDate: body.endDate, goals: body.goals });
     return NextResponse.json({ ok: true }, { headers: noStoreHeaders });
   } catch (error) {
     const message = error instanceof z.ZodError

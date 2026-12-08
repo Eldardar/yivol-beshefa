@@ -2,7 +2,7 @@ import Link from "next/link";
 import { AppShell } from "@/components/nav";
 import { OnboardingChecklist } from "@/components/onboarding";
 import { csrfValue, db, requireUser } from "@/lib/server";
-import { currentJerusalemMonth, currentJerusalemYear, formatHebrewDate, jerusalemDate, jerusalemHour, jerusalemInstant, timeOfDayGreeting, timeOfDayWish } from "@/lib/dates";
+import { currentJerusalemMonth, currentJerusalemYear, formatHebrewDate, formatHebrewShortDate, jerusalemDate, jerusalemHour, jerusalemInstant, timeOfDayGreeting, timeOfDayWish } from "@/lib/dates";
 import { PickerService } from "@/lib/services/picker";
 import { AvatarService } from "@/lib/services/avatars";
 import { DayCheckIn } from "@/components/day-checkin";
@@ -11,11 +11,25 @@ import { SiteContentService } from "@/lib/services/site-content";
 import { galleryPhotoUrl } from "@/lib/site-content";
 import { FruitRecordsByPeriod } from "@/components/fruit-records-by-period";
 import { getPickedAmountsByFruitType, getTopResultsByFruit, withoutEarnings } from "@/lib/shifts-data";
-import { AdminService } from "@/lib/services/admin";
+import { AdminService, type AdminGoal as AdminGoalData } from "@/lib/services/admin";
+import { GoalProgressList } from "@/components/goal-progress-list";
+import type Sqlite from "better-sqlite3";
 import { AdminGoal } from "@/components/admin-goal";
 import { UNITS } from "@/lib/units";
 
 export const dynamic = "force-dynamic";
+
+// Goal progress counts shifts' final results within the goal's dates, the same totals as the harvest report.
+function goalProgress(database: Sqlite.Database, today: string, goal: AdminGoalData) {
+  const [ey, em, ed] = goal.endDate.split("-").map(Number) as [number, number, number];
+  const range = { start: goal.startDate, end: new Date(Date.UTC(ey, em - 1, ed + 1)).toISOString().slice(0, 10) };
+  const doneByUnit = new Map<string, number>();
+  for (const amounts of Object.values(getPickedAmountsByFruitType(database, today, range)))
+    for (const a of amounts) doneByUnit.set(a.unit, (doneByUnit.get(a.unit) ?? 0) + a.quantity);
+  return [...goal.goals]
+    .sort((a, b) => UNITS.indexOf(a.unit) - UNITS.indexOf(b.unit))
+    .map(g => ({ ...g, done: doneByUnit.get(g.unit) ?? 0 }));
+}
 
 export default async function Home() {
   const user = await requireUser();
@@ -38,18 +52,8 @@ export default async function Home() {
       farms: (database.prepare("SELECT count(*) n FROM farms WHERE active=1").get() as { n: number }).n,
       journalToday: (database.prepare("SELECT count(*) n FROM journal_entries WHERE created_at>=? AND created_at<?").get(dayStartUtc, dayEndUtc) as { n: number }).n,
     };
-    // Goal progress counts shifts' final results within the goal's dates, the same totals as the harvest report.
     const goal = new AdminService(database).goal(user.id);
-    const doneByUnit = new Map<string, number>();
-    if (goal) {
-      const [ey, em, ed] = goal.endDate.split("-").map(Number) as [number, number, number];
-      const range = { start: goal.startDate, end: new Date(Date.UTC(ey, em - 1, ed + 1)).toISOString().slice(0, 10) };
-      for (const amounts of Object.values(getPickedAmountsByFruitType(database, today, range)))
-        for (const a of amounts) doneByUnit.set(a.unit, (doneByUnit.get(a.unit) ?? 0) + a.quantity);
-    }
-    const goalProgress = (goal?.goals ?? [])
-      .sort((a, b) => UNITS.indexOf(a.unit) - UNITS.indexOf(b.unit))
-      .map(g => ({ ...g, done: doneByUnit.get(g.unit) ?? 0 }));
+    const ownGoalProgress = goal ? goalProgress(database, today, goal) : [];
     // A new goal defaults to the current month.
     const monthRange = currentJerusalemMonth();
     const [my, mm] = monthRange.end.split("-").map(Number) as [number, number];
@@ -90,7 +94,7 @@ export default async function Home() {
             <div className="metric">{stats.journalToday}</div>
           </article>
         </div>
-        <AdminGoal {...goalDates} today={today} progress={goalProgress} csrf={csrf} />
+        <AdminGoal {...goalDates} name={goal?.name ?? ""} showToWorkers={goal?.showToWorkers ?? false} today={today} progress={ownGoalProgress} csrf={csrf} />
         <FruitRecordsByPeriod byPeriod={fruitRecordsByPeriod} workers={workerNames} />
         <div className="game-link">
           <Link href="/game" className="btn secondary">למשחק</Link>
@@ -152,6 +156,7 @@ export default async function Home() {
     year: withoutEarnings(getTopResultsByFruit(database, today, currentJerusalemYear(), 5, ["HOURS"]).filter(inMonth).sort((a, b) => fruitRank(a.fruitType) - fruitRank(b.fruitType)))
   };
   const workerNames = database.prepare("SELECT id,name,avatar_version FROM users WHERE role='PICKER'").all() as Array<{ id: number; name: string; avatar_version: string | null }>;
+  const sharedGoals = new AdminService(database).workerVisibleGoals(today).map(g => ({ ...g, progress: goalProgress(database, today, g) }));
 
   return (
     <AppShell user={user}>
@@ -168,6 +173,12 @@ export default async function Home() {
       ) : (
         <p>אין שיבוצים קרובים</p>
       )}
+      {sharedGoals.map((g, i) => (
+        <section key={i} className="card stack">
+          <h2>{`${g.name || "היעד שלנו"} · ${formatHebrewShortDate(g.startDate)}–${formatHebrewShortDate(g.endDate)}`}</h2>
+          <GoalProgressList startDate={g.startDate} endDate={g.endDate} today={today} progress={g.progress} />
+        </section>
+      ))}
       <HeroGallery images={new SiteContentService(database).listPhotos().map(photo => ({ src: galleryPhotoUrl(photo), alt: "" }))} />
       <FruitRecordsByPeriod byPeriod={fruitRecordsByPeriod} workers={workerNames} />
       <div className="game-link">

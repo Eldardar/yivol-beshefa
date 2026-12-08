@@ -11,7 +11,9 @@ import fs from "node:fs";
 import { AvatarService } from "@/lib/services/avatars";
 import { categoryFor, type WorkerStatus } from "@/lib/worker-status";
 
-export type AdminGoal = { startDate: string; endDate: string; goals: Array<{ unit: Unit; goal: number }> };
+type GoalRow = { unit: Unit; goal: number; start_date: string; end_date: string; name: string; show_to_workers: number };
+const goalFromRows = (rows: GoalRow[]): AdminGoal => ({ name: rows[0]!.name, showToWorkers: rows[0]!.show_to_workers === 1, startDate: rows[0]!.start_date, endDate: rows[0]!.end_date, goals: rows.map(r => ({ unit: r.unit, goal: r.goal })) });
+export type AdminGoal = { name: string; showToWorkers: boolean; startDate: string; endDate: string; goals: Array<{ unit: Unit; goal: number }> };
 export type ManagedEntity = "USER" | "FARM" | "PLANTATION_FIELD" | "VEHICLE" | "VILLAGE";
 const tables: Record<ManagedEntity,string> = { USER:"users", FARM:"farms", PLANTATION_FIELD:"plantation_fields", VEHICLE:"vehicles", VILLAGE:"villages" };
 
@@ -142,9 +144,16 @@ export class AdminService {
   }
 
   goal(userId:number):AdminGoal|null {
-    const rows=this.db.prepare("SELECT unit,goal,start_date,end_date FROM admin_goals WHERE user_id=?").all(userId) as Array<{unit:Unit;goal:number;start_date:string;end_date:string}>;
-    if(!rows.length)return null;
-    return {startDate:rows[0]!.start_date,endDate:rows[0]!.end_date,goals:rows.map(r=>({unit:r.unit,goal:r.goal}))};
+    const rows=this.db.prepare("SELECT unit,goal,start_date,end_date,name,show_to_workers FROM admin_goals WHERE user_id=?").all(userId) as GoalRow[];
+    return rows.length?goalFromRows(rows):null;
+  }
+
+  // Goals admins chose to show workers, from those not yet ended, soonest-ending first.
+  workerVisibleGoals(today:string):AdminGoal[] {
+    const rows=this.db.prepare("SELECT g.user_id,g.unit,g.goal,g.start_date,g.end_date,g.name,g.show_to_workers FROM admin_goals g JOIN users u ON u.id=g.user_id WHERE g.show_to_workers=1 AND g.end_date>=? AND u.role='ADMIN' AND u.active=1 ORDER BY g.end_date,g.user_id").all(today) as Array<GoalRow&{user_id:number}>;
+    const byAdmin=new Map<number,GoalRow[]>();
+    for(const r of rows)byAdmin.set(r.user_id,[...(byAdmin.get(r.user_id)??[]),r]);
+    return [...byAdmin.values()].map(goalFromRows);
   }
 
   setGoal(actorId:number, raw:unknown):void {
@@ -153,8 +162,8 @@ export class AdminService {
     const input=adminGoalSchema.parse(raw);
     this.db.transaction(()=>{
       this.db.prepare("DELETE FROM admin_goals WHERE user_id=?").run(actorId);
-      const add=this.db.prepare("INSERT INTO admin_goals(user_id,unit,goal,start_date,end_date) VALUES(?,?,?,?,?)");
-      for(const g of input.goals)add.run(actorId,g.unit,g.goal,input.startDate,input.endDate);
+      const add=this.db.prepare("INSERT INTO admin_goals(user_id,unit,goal,start_date,end_date,name,show_to_workers) VALUES(?,?,?,?,?,?,?)");
+      for(const g of input.goals)add.run(actorId,g.unit,g.goal,input.startDate,input.endDate,input.name,input.showToWorkers?1:0);
     }).immediate();
   }
 

@@ -2,20 +2,17 @@
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { UnitLines } from "./unit-lines";
-import { UNITS, UNIT_LABEL, type Unit } from "@/lib/units";
+import { UNITS } from "@/lib/units";
 import { formatHebrewShortDate } from "@/lib/dates";
+import { GoalProgressList, type GoalProgress } from "./goal-progress-list";
 
-export type GoalProgress = { unit: Unit; goal: number; done: number };
-
-const formatQty = (value: number) => value.toLocaleString("he-IL", { maximumFractionDigits: 2 });
-
-export function AdminGoal({ startDate, endDate, today, progress, csrf }: { startDate: string; endDate: string; today: string; progress: GoalProgress[]; csrf: string }) {
+export function AdminGoal({ name, showToWorkers, startDate, endDate, today, progress, csrf }: { name: string; showToWorkers: boolean; startDate: string; endDate: string; today: string; progress: GoalProgress[]; csrf: string }) {
   const router = useRouter();
   const [editing, setEditing] = useState(progress.length === 0);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
-  async function save(payload: { startDate: string; endDate: string; goals: Array<{ unit: string; goal: string }> } | { clear: true }) {
+  async function save(payload: { name: string; showToWorkers: boolean; startDate: string; endDate: string; goals: Array<{ unit: string; goal: string }> } | { clear: true }) {
     setBusy(true); setError("");
     try {
       const res = await fetch("/api/admin/goal", {
@@ -39,14 +36,19 @@ export function AdminGoal({ startDate, endDate, today, progress, csrf }: { start
     const form = new FormData(e.currentTarget);
     const values = form.getAll("goalQty").map(String);
     const units = form.getAll("goalUnit").map(String);
-    save({ startDate: String(form.get("startDate")), endDate: String(form.get("endDate")), goals: values.map((goal, i) => ({ unit: units[i] ?? "", goal })) });
+    save({ name: String(form.get("name") ?? ""), showToWorkers: form.get("showToWorkers") === "on", startDate: String(form.get("startDate")), endDate: String(form.get("endDate")), goals: values.map((goal, i) => ({ unit: units[i] ?? "", goal })) });
   }
 
   return (
     <section className="card stack">
-      <h2>היעד שלי{progress.length > 0 && ` · ${formatHebrewShortDate(startDate)}–${formatHebrewShortDate(endDate)}`}</h2>
+      <h2>{name || "היעד שלי"}{progress.length > 0 && ` · ${formatHebrewShortDate(startDate)}–${formatHebrewShortDate(endDate)}`}</h2>
+      {!editing && progress.length > 0 && <p className="muted">{showToWorkers ? "מוצג לעובדים בעמוד הראשי" : "לא מוצג לעובדים"}</p>}
       {editing ? (
         <form className="stack" onSubmit={handleSubmit}>
+          <label className="field">
+            <span>שם היעד</span>
+            <input className="input" name="name" defaultValue={name} maxLength={80} placeholder="למשל: קטיף אבוקדו לנובמבר" />
+          </label>
           <div className="goal-dates">
             <label className="field">
               <span>מתאריך</span>
@@ -66,6 +68,10 @@ export function AdminGoal({ startDate, endDate, today, progress, csrf }: { start
             unitLabel="יחידת מידה"
             units={UNITS}
           />
+          <label className="checkbox-row">
+            <input type="checkbox" name="showToWorkers" defaultChecked={showToWorkers} />
+            <span>להציג את היעד לעובדים בעמוד הראשי</span>
+          </label>
           {error && <p className="alert" role="alert">{error}</p>}
           <div className="actions">
             <button className="btn" disabled={busy}>שמירה</button>
@@ -74,26 +80,7 @@ export function AdminGoal({ startDate, endDate, today, progress, csrf }: { start
         </form>
       ) : (
         <>
-          {today < startDate && <p className="muted">{`היעד יתחיל ב־${formatHebrewShortDate(startDate)}`}</p>}
-          {today > endDate && <p className="muted">{`תקופת היעד הסתיימה ב־${formatHebrewShortDate(endDate)}`}</p>}
-          <ul className="stack goal-progress-list">
-            {progress.map(p => {
-              const left = Math.max(p.goal - p.done, 0);
-              const percent = Math.round((p.done / p.goal) * 100);
-              const reached = p.done >= p.goal;
-              return (
-                <li key={p.unit} className="goal-progress">
-                  <strong>
-                    {left > 0 ? `נותרו ${formatQty(left)} ${UNIT_LABEL[p.unit]} עד ${formatHebrewShortDate(endDate)}` : `היעד של ${UNIT_LABEL[p.unit]} הושג 🎉`}
-                  </strong>
-                  <div className="progress-track" role="progressbar" aria-valuenow={percent} aria-valuemin={0} aria-valuemax={Math.max(100, percent)}>
-                    <div className={reached ? "progress-fill progress-fill--gold" : "progress-fill"} style={{ width: `${Math.min(100, percent)}%` }} />
-                  </div>
-                  <span className="muted">{`בוצעו ${formatQty(p.done)} מתוך ${formatQty(p.goal)} (${percent}%)`}</span>
-                </li>
-              );
-            })}
-          </ul>
+          <GoalProgressList startDate={startDate} endDate={endDate} today={today} progress={progress} />
           {error && <p className="alert" role="alert">{error}</p>}
           <div className="actions">
             <button type="button" className="btn secondary" onClick={() => setEditing(true)}>עריכת יעד</button>
