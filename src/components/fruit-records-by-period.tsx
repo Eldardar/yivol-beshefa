@@ -19,7 +19,7 @@ export function FruitRecordsByPeriod({
   workers: WorkerRef[];
 }) {
   const workersById = new Map(workers.map(worker => [worker.id, worker]));
-  // This year's fruit types cover this month's.
+  // This year's fruit types cover this month's; a fruit with no results this year gets no card.
   const fruitTypes = byPeriod.year.map(fruit => fruit.fruitType);
   if (fruitTypes.length === 0) return null;
   return (
@@ -40,7 +40,9 @@ function FruitCard({
   byPeriod: Record<Period, PublicFruitTopResults[]>;
   workersById: Map<number, WorkerRef>;
 }) {
-  const [period, setPeriod] = useState<Period>("month");
+  // Opens on this month, or on this year when the month has no results yet.
+  const hasMonthResults = byPeriod.month.some(fruit => fruit.fruitType === fruitType && fruit.results.length > 0);
+  const [period, setPeriod] = useState<Period>(hasMonthResults ? "month" : "year");
   const results = byPeriod[period].find(fruit => fruit.fruitType === fruitType)?.results ?? [];
   return (
     <FruitTopResultsCard

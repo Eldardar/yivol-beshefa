@@ -55,9 +55,10 @@ export default async function Home() {
       ? { startDate: goal.startDate, endDate: goal.endDate }
       : { startDate: monthRange.start, endDate: new Date(Date.UTC(my, mm - 1, 0)).toISOString().slice(0, 10) };
     const csrf = await csrfValue();
+    // Hour-based results aren't records, for the admin either.
     const fruitRecordsByPeriod = {
-      month: getTopResultsByFruit(database, today, monthRange),
-      year: getTopResultsByFruit(database, today, currentJerusalemYear())
+      month: getTopResultsByFruit(database, today, monthRange, 5, ["HOURS"]),
+      year: getTopResultsByFruit(database, today, currentJerusalemYear(), 5, ["HOURS"])
     };
     const workerNames = database.prepare("SELECT id,name,avatar_version FROM users WHERE role='PICKER'").all() as Array<{ id: number; name: string; avatar_version: string | null }>;
     return (
