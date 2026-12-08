@@ -2,6 +2,7 @@
 import { useCallback, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "@/components/toaster";
+import { keepScrollForReload } from "@/components/keep-scroll";
 
 // Submitting to /api/actions in the background, then refreshing the page's data in place.
 // A full reload (native form POST → redirect) would throw the user back to the top of the
@@ -63,6 +64,8 @@ export function finishAction(router: Router, url: URL) {
     viewChanged = true;
   });
   const next = params.size ? `${current.pathname}?${params}` : current.pathname;
+  // After a deploy Next.js turns this refresh into a full page load; come back to the same spot.
+  keepScrollForReload();
 
   if (viewChanged) {
     router.replace(next, { scroll: false });

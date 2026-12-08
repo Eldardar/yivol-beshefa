@@ -1,5 +1,6 @@
 "use client";
 import { useEffect } from "react";
+import { keepScrollForReload } from "./keep-scroll";
 
 const CHECK_INTERVAL_MS = 60_000;
 
@@ -18,7 +19,7 @@ export function VersionCheck() {
         const res = await fetch("/api/version", { cache: "no-store" });
         if (!res.ok) return;
         const { id } = (await res.json()) as { id?: string };
-        if (id && id !== current) { reloading = true; window.location.reload(); }
+        if (id && id !== current) { reloading = true; keepScrollForReload(); window.location.reload(); }
       } catch { /* offline or redirected: try again next time */ }
     }
     const onPageShow = (e: PageTransitionEvent) => { if (e.persisted) { lastCheck = 0; void check(); } };

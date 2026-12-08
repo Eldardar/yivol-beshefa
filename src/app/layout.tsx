@@ -6,6 +6,7 @@ import { currentUser } from "@/lib/server";
 import { THEME_COOKIE, THEME_SCRIPT, parseThemePreference } from "@/lib/sun-theme";
 import { Toaster } from "@/components/toaster";
 import { VersionCheck } from "@/components/version-check";
+import { KeepScroll } from "@/components/keep-scroll";
 
 // Variable font (all weights 100–900): the public site uses 800/900 for headlines.
 const heebo = Heebo({ subsets: ["hebrew", "latin"], variable: "--font-heebo", display: "swap" });
@@ -34,6 +35,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         {children}
         <Toaster />
         <VersionCheck />
+        <KeepScroll />
       </body>
     </html>
   );
