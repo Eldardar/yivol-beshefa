@@ -13,6 +13,7 @@ import { FruitRecordsByPeriod } from "@/components/fruit-records-by-period";
 import { getPickedAmountsByFruitType, getTopResultsByFruit, withoutEarnings } from "@/lib/shifts-data";
 import { AdminService, type AdminGoal as AdminGoalData } from "@/lib/services/admin";
 import { GoalProgressList } from "@/components/goal-progress-list";
+import { EmployeeGoalCard } from "@/components/employee-goal-card";
 import type Sqlite from "better-sqlite3";
 import { AdminGoal } from "@/components/admin-goal";
 import { UNITS } from "@/lib/units";
@@ -176,6 +177,7 @@ export default async function Home() {
       ) : (
         <p>אין שיבוצים קרובים</p>
       )}
+      <EmployeeGoalCard database={database} userId={user.id} today={today} />
       {sharedGoals.map((g, i) => (
         <section key={i} className="card stack">
           <h2>{`${g.name || "היעד שלנו"} · ${formatHebrewShortDate(g.startDate)}–${formatHebrewShortDate(g.endDate)}`}</h2>

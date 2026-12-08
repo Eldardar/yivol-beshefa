@@ -1,6 +1,6 @@
 import type Database from "better-sqlite3";
 import { generatePassword, hashPassword } from "@/lib/security";
-import { adminAvailabilityUpdateSchema, adminGoalSchema, adminHousingNightPriceSchema, adminHousingUpdateSchema, broadcastNotificationSchema, fieldUnitRatesSchema, notificationTargetSchema } from "@/lib/schemas";
+import { adminAvailabilityUpdateSchema, adminGoalSchema, employeeGoalSchema, adminHousingNightPriceSchema, adminHousingUpdateSchema, broadcastNotificationSchema, fieldUnitRatesSchema, notificationTargetSchema } from "@/lib/schemas";
 import { pushToUsers } from "@/lib/push";
 import { formatHebrewDate, jerusalemInstant } from "@/lib/dates";
 import { formatMoney } from "@/lib/format";
@@ -13,6 +13,9 @@ import { categoryFor, type WorkerStatus } from "@/lib/worker-status";
 
 type GoalRow = { unit: Unit; goal: number; start_date: string; end_date: string; name: string; show_to_workers: number };
 const goalFromRows = (rows: GoalRow[]): AdminGoal => ({ name: rows[0]!.name, showToWorkers: rows[0]!.show_to_workers === 1, startDate: rows[0]!.start_date, endDate: rows[0]!.end_date, goals: rows.map(r => ({ unit: r.unit, goal: r.goal })) });
+type EmployeeGoalRow = { user_id: number; unit: Unit; goal: number; start_date: string; end_date: string; name: string };
+export type EmployeeGoal = { name: string; startDate: string; endDate: string; goals: Array<{ unit: Unit; goal: number }> };
+const employeeGoalFromRows = (rows: EmployeeGoalRow[]): EmployeeGoal => ({ name: rows[0]!.name, startDate: rows[0]!.start_date, endDate: rows[0]!.end_date, goals: rows.map(r => ({ unit: r.unit, goal: r.goal })) });
 export type AdminGoal = { name: string; showToWorkers: boolean; startDate: string; endDate: string; goals: Array<{ unit: Unit; goal: number }> };
 export type ManagedEntity = "USER" | "FARM" | "PLANTATION_FIELD" | "VEHICLE" | "VILLAGE";
 const tables: Record<ManagedEntity,string> = { USER:"users", FARM:"farms", PLANTATION_FIELD:"plantation_fields", VEHICLE:"vehicles", VILLAGE:"villages" };
@@ -84,7 +87,7 @@ export class AdminService {
       if(row.active) throw new Error("ניתן למחוק רק רשומות בארכיון");
       if(entity==="USER"){
         this.db.prepare("UPDATE user_invites SET used_by_user_id=NULL WHERE used_by_user_id=?").run(entityId);
-        for(const t of ["sessions","availability","notifications","password_reset_tokens","email_verification_tokens","push_subscriptions","journal_entries","shift_report_reminders","scheduled_notification_recipients","admin_goals"]){
+        for(const t of ["sessions","availability","notifications","password_reset_tokens","email_verification_tokens","push_subscriptions","journal_entries","shift_report_reminders","scheduled_notification_recipients","admin_goals","employee_goals"]){
           this.db.prepare(`DELETE FROM ${t} WHERE user_id=?`).run(entityId);
         }
       }
@@ -171,6 +174,46 @@ export class AdminService {
     const actor=this.db.prepare("SELECT role,active FROM users WHERE id=?").get(actorId) as {role:string;active:number}|undefined;
     if(!actor?.active || actor.role!=="ADMIN") throw new Error("אין הרשאה");
     this.db.prepare("DELETE FROM admin_goals WHERE user_id=?").run(actorId);
+  }
+
+  // The personal goal an admin set for a worker, or null.
+  employeeGoal(userId:number):EmployeeGoal|null {
+    const rows=this.db.prepare("SELECT user_id,unit,goal,start_date,end_date,name FROM employee_goals WHERE user_id=?").all(userId) as EmployeeGoalRow[];
+    return rows.length?employeeGoalFromRows(rows):null;
+  }
+
+  // Every worker's personal goal, by worker id.
+  employeeGoals():Record<number,EmployeeGoal> {
+    const rows=this.db.prepare("SELECT user_id,unit,goal,start_date,end_date,name FROM employee_goals ORDER BY user_id").all() as EmployeeGoalRow[];
+    const byUser=new Map<number,EmployeeGoalRow[]>();
+    for(const r of rows)byUser.set(r.user_id,[...(byUser.get(r.user_id)??[]),r]);
+    return Object.fromEntries([...byUser].map(([userId,list])=>[userId,employeeGoalFromRows(list)]));
+  }
+
+  setEmployeeGoal(actorId:number, raw:unknown):void {
+    this.assertActiveAdmin(actorId);
+    const input=employeeGoalSchema.parse(raw);
+    const worker=this.db.prepare("SELECT role FROM users WHERE id=?").get(input.userId) as {role:string}|undefined;
+    if(worker?.role!=="PICKER") throw new Error("העובד לא נמצא");
+    this.db.transaction(()=>{
+      this.db.prepare("DELETE FROM employee_goals WHERE user_id=?").run(input.userId);
+      const add=this.db.prepare("INSERT INTO employee_goals(user_id,unit,goal,start_date,end_date,name) VALUES(?,?,?,?,?,?)");
+      for(const g of input.goals)add.run(input.userId,g.unit,g.goal,input.startDate,input.endDate,input.name);
+      this.db.prepare("INSERT INTO audit_events(actor_id,action,entity_type,entity_id,metadata) VALUES(?,?,?,?,?)").run(actorId,"UPDATE","EMPLOYEE_GOAL",input.userId,JSON.stringify({startDate:input.startDate,endDate:input.endDate}));
+    }).immediate();
+  }
+
+  clearEmployeeGoal(actorId:number, userId:number):void {
+    this.assertActiveAdmin(actorId);
+    this.db.transaction(()=>{
+      this.db.prepare("DELETE FROM employee_goals WHERE user_id=?").run(userId);
+      this.db.prepare("INSERT INTO audit_events(actor_id,action,entity_type,entity_id,metadata) VALUES(?,?,?,?,?)").run(actorId,"DELETE","EMPLOYEE_GOAL",userId,"{}");
+    }).immediate();
+  }
+
+  private assertActiveAdmin(actorId:number):void {
+    const actor=this.db.prepare("SELECT role,active FROM users WHERE id=?").get(actorId) as {role:string;active:number}|undefined;
+    if(!actor?.active || actor.role!=="ADMIN") throw new Error("אין הרשאה");
   }
 
   async setWorkerHousing(actorId:number, raw:unknown):Promise<void> {

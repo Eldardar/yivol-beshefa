@@ -423,3 +423,13 @@ export function GripIcon(props: IconProps) {
     </Svg>
   );
 }
+
+export function TargetIcon(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <circle cx="12" cy="12" r="9" />
+      <circle cx="12" cy="12" r="5" />
+      <circle cx="12" cy="12" r="1.25" fill="currentColor" />
+    </Svg>
+  );
+}

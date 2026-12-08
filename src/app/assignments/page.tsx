@@ -5,6 +5,7 @@ import { formatHebrewDate, jerusalemDate, jerusalemInstant } from "@/lib/dates";
 import { MapPinIcon, TruckIcon } from "@/components/icons";
 import { WorkerGoalButton } from "@/components/worker-goal-button";
 import { ShiftCoworkers } from "@/components/shift-coworkers";
+import { EmployeeGoalCard } from "@/components/employee-goal-card";
 import { UNIT_LABEL, isCountUnit, shiftReportUnits, type Unit } from "@/lib/units";
 import { buildUnitPricingByField, type UnitPricing } from "@/lib/pricing";
 import { formatMoney } from "@/lib/format";
@@ -78,6 +79,7 @@ export default async function Assignments() {
   return (
     <AppShell user={user}>
       <h1>משמרות פעילות</h1>
+      <EmployeeGoalCard database={db()} userId={user.id} today={today} />
       <div className="grid">
         {rows.map(x => (
           <article className="card" key={x.id}>

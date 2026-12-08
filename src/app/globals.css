@@ -1736,3 +1736,6 @@ button.bottom-nav-link { border: 0; background: transparent; }
 @media (max-width: 599px) {
   .calendar-day-number.calendar-day-number--first { padding: 0.15rem 0.35rem; font-size: 0.7rem; }
 }
+
+/* Workers list: the target button is tinted once the worker has a personal goal. */
+.icon-btn.is-set { color: var(--color-primary); border-color: var(--color-primary); }

@@ -1,7 +1,9 @@
 import { AppShell } from "@/components/nav";
-import { WorkersTable, type ShiftsByUser, type WorkerRow, type WorkerShiftRow } from "@/components/workers-table";
+import { WorkersTable, type EmployeeGoalsByUser, type ShiftsByUser, type WorkerRow, type WorkerShiftRow } from "@/components/workers-table";
 import { csrfValue, db, requireAdmin } from "@/lib/server";
-import { jerusalemDate } from "@/lib/dates";
+import { currentJerusalemMonth, jerusalemDate } from "@/lib/dates";
+import { AdminService } from "@/lib/services/admin";
+import { employeeGoalProgress } from "@/lib/employee-goal-progress";
 import type { Unit } from "@/lib/units";
 
 export const dynamic = "force-dynamic";
@@ -43,6 +45,14 @@ export default async function Users({ searchParams }: { searchParams: Promise<{ 
   }
   for (const bucket of Object.values(shiftsByUser)) bucket.future.reverse();
 
+  const goals: EmployeeGoalsByUser = {};
+  for (const [userId, goal] of Object.entries(new AdminService(database).employeeGoals()))
+    goals[Number(userId)] = { name: goal.name, startDate: goal.startDate, endDate: goal.endDate, progress: employeeGoalProgress(database, today, Number(userId), goal) };
+  // A new goal defaults to the current month.
+  const month = currentJerusalemMonth();
+  const [my, mm] = month.end.split("-").map(Number) as [number, number];
+  const goalContext = { goals, today, defaultDates: { startDate: month.start, endDate: new Date(Date.UTC(my, mm - 1, 0)).toISOString().slice(0, 10) } };
+
   return (
     <AppShell user={user}>
       <h1>ניהול עובדים</h1>
@@ -54,7 +64,7 @@ export default async function Users({ searchParams }: { searchParams: Promise<{ 
         </p>
       )}
       <section className="card">
-        <WorkersTable users={users} shiftsByUser={shiftsByUser} csrf={csrf} currentUserId={user.id} />
+        <WorkersTable users={users} shiftsByUser={shiftsByUser} csrf={csrf} currentUserId={user.id} goalContext={goalContext} />
       </section>
     </AppShell>
   );

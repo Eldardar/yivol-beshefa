@@ -389,3 +389,18 @@ export function getTripsByVehicle(database: Database.Database, today: string): T
   for (const { vehicle_id, ...row } of rows) (tripsByVehicle[vehicle_id] ??= []).push({ ...row, hours: hoursBetween(row.start_time, row.end_time) });
   return tripsByVehicle;
 }
+
+// One worker's own reported quantities per unit, from shifts that already happened.
+export function getWorkerAmounts(database: Database.Database, today: string, userId: number, range: { start: string; end: string }): Partial<Record<Unit, number>> {
+  const rows = database
+    .prepare(
+      `SELECT q.unit unit, SUM(q.quantity) total
+       FROM quantities q
+       JOIN shifts s ON s.id = q.shift_id
+       JOIN shift_pickers sp ON sp.shift_id = q.shift_id AND sp.user_id = q.user_id
+       WHERE q.user_id = ? AND s.status IN ('PUBLISHED','COMPLETED') AND (s.date < ? OR s.status = 'COMPLETED') AND s.date >= ? AND s.date < ?
+       GROUP BY q.unit`
+    )
+    .all(userId, today, range.start, range.end) as Array<{ unit: Unit; total: number }>;
+  return Object.fromEntries(rows.map(r => [r.unit, r.total]));
+}

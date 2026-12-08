@@ -17,6 +17,10 @@ import { ExportExcelButton } from "./export-excel-button";
 import { UserAvatar } from "./user-avatar";
 import { InviteWorkerButton } from "./invite-worker-button";
 import { CheckIcon } from "./icons";
+import { EmployeeGoalButton, type EmployeeGoalView } from "./employee-goal-button";
+
+export type EmployeeGoalsByUser = Record<number, EmployeeGoalView>;
+export type GoalContext = { goals: EmployeeGoalsByUser; defaultDates: { startDate: string; endDate: string }; today: string };
 
 export type WorkerRow = {
   id: number; name: string; email: string; phone: string; national_id: string | null; notes: string; role: "ADMIN" | "PICKER"; active: number; worker_category: WorkerCategory; avatar_version: string | null;
@@ -60,7 +64,8 @@ function workerSheets(workers: WorkerRow[], shiftsByUser: ShiftsByUser): XlsxShe
 }
 
 
-export function WorkersTable({ users, shiftsByUser, csrf, currentUserId }: { users: WorkerRow[]; shiftsByUser: ShiftsByUser; csrf: string; currentUserId: number }) {
+export function WorkersTable({ users, shiftsByUser, csrf, currentUserId, goalContext }: { users: WorkerRow[]; shiftsByUser: ShiftsByUser; csrf: string; currentUserId: number; goalContext: GoalContext }) {
+  const goalButton = (row: WorkerRow) => row.role === "PICKER" && <EmployeeGoalButton csrf={csrf} userId={row.id} workerName={row.name} goal={goalContext.goals[row.id] ?? null} defaultDates={goalContext.defaultDates} today={goalContext.today} />;
   const [expanded, setExpanded] = useState<number | null>(null);
   const [search, setSearch] = useState("");
   const [showArchived, setShowArchived] = useState(false);
@@ -115,6 +120,7 @@ export function WorkersTable({ users, shiftsByUser, csrf, currentUserId }: { use
               ) : (
                 <div className="record-card-actions">
                   <WorkerStatus csrf={csrf} row={row} disabled={row.id === currentUserId} />
+                  {goalButton(row)}
                   <EditWorkerButton csrf={csrf} worker={row} />
                   {row.role === "PICKER" && Boolean(row.active) && <ResetPickerPassword csrf={csrf} userId={row.id} />}
                 </div>
@@ -160,6 +166,7 @@ export function WorkersTable({ users, shiftsByUser, csrf, currentUserId }: { use
                       <div className="actions-cell">
                         {row.signup_pending ? <SignupActions csrf={csrf} worker={row} /> : (
                           <>
+                            {goalButton(row)}
                             <EditWorkerButton csrf={csrf} worker={row} />
                             {row.role === "PICKER" && Boolean(row.active) && <ResetPickerPassword csrf={csrf} userId={row.id} />}
                           </>
