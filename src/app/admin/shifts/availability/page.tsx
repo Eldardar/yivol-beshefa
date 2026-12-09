@@ -18,7 +18,8 @@ export default async function ShiftsAvailability({ searchParams }: { searchParam
   const database = db();
   const query = await searchParams;
 
-  const workers = database.prepare("SELECT id,name,phone,avatar_version FROM users WHERE role='PICKER' AND active=1 ORDER BY name").all() as WorkerOption[];
+  // Only regular active workers; seasonal workers and community members are left out of this page.
+  const workers = database.prepare("SELECT id,name,phone,avatar_version FROM users WHERE role='PICKER' AND active=1 AND worker_category='REGULAR' ORDER BY name").all() as WorkerOption[];
   const today = jerusalemDate();
 
   // Monthly overview: how many active workers filled each status per day.
@@ -34,7 +35,7 @@ export default async function ShiftsAvailability({ searchParams }: { searchParam
   const overviewRows = database
     .prepare(
       `SELECT a.date,a.user_id,a.status FROM availability a JOIN users u ON u.id=a.user_id
-       WHERE u.role='PICKER' AND u.active=1 AND a.date>=? AND a.date<?`
+       WHERE u.role='PICKER' AND u.active=1 AND u.worker_category='REGULAR' AND a.date>=? AND a.date<?`
     )
     .all(overviewDates[0]!, addIsoDays(overviewDates.at(-1)!, 1)) as Array<{ date: string; user_id: number; status: "AVAILABLE" | "MAYBE" | "UNAVAILABLE" }>;
   const statusByDateUser = new Map<string, Map<number, "AVAILABLE" | "MAYBE" | "UNAVAILABLE">>();
