@@ -1,11 +1,14 @@
 // Minimal .xlsx writer: enough SpreadsheetML for flat report tables (RTL sheets, bold header/footer,
 // money and date formats), packed into an uncompressed zip so it needs no dependency.
 
-export type XlsxCell = string | number | null | undefined | { money: number } | { date: string };
+// amount: accounting style, negatives in parentheses and zero as a dash; percent: a fraction (0.25 = 25%)
+export type XlsxCell = string | number | null | undefined | { money: number } | { date: string } | { amount: number } | { percent: number };
 // highlightHeader paints the header row yellow (it is always bold);
+// title lines are bold rows above the header (a report heading); the frozen pane sits under the header.
 // boxed gives every cell of the table (header to footer, blanks included) a thin black border and wrapped text
 export type XlsxSheet = {
   name: string;
+  title?: string[];
   header: string[];
   rows: XlsxCell[][];
   footer?: XlsxCell[];
@@ -14,7 +17,7 @@ export type XlsxSheet = {
   boxed?: boolean;
 };
 
-const STYLE = { plain: 0, bold: 1, money: 2, moneyBold: 3, date: 4, highlight: 5 } as const;
+const STYLE = { plain: 0, bold: 1, money: 2, moneyBold: 3, date: 4, highlight: 5, amount: 6, amountBold: 7, percent: 8, percentBold: 9 } as const;
 // Each style above has a boxed twin at style + BOXED
 const BASE_XFS: Array<{ numFmtId: number; fontId: number; fillId: number }> = [
   { numFmtId: 0, fontId: 0, fillId: 0 },
@@ -22,7 +25,11 @@ const BASE_XFS: Array<{ numFmtId: number; fontId: number; fillId: number }> = [
   { numFmtId: 164, fontId: 0, fillId: 0 },
   { numFmtId: 164, fontId: 1, fillId: 0 },
   { numFmtId: 165, fontId: 0, fillId: 0 },
-  { numFmtId: 0, fontId: 1, fillId: 2 }
+  { numFmtId: 0, fontId: 1, fillId: 2 },
+  { numFmtId: 166, fontId: 0, fillId: 0 },
+  { numFmtId: 166, fontId: 1, fillId: 0 },
+  { numFmtId: 167, fontId: 0, fillId: 0 },
+  { numFmtId: 167, fontId: 1, fillId: 0 }
 ];
 const BOXED = BASE_XFS.length;
 
@@ -62,6 +69,12 @@ function cellXml(cell: XlsxCell, ref: string, bold: boolean, highlight = false, 
   } else if ("money" in cell) {
     style = bold ? STYLE.moneyBold : STYLE.money;
     value = `<v>${cell.money}</v>`;
+  } else if ("amount" in cell) {
+    style = bold ? STYLE.amountBold : STYLE.amount;
+    value = `<v>${cell.amount}</v>`;
+  } else if ("percent" in cell) {
+    style = bold ? STYLE.percentBold : STYLE.percent;
+    value = `<v>${cell.percent}</v>`;
   } else {
     style = STYLE.date;
     value = `<v>${excelDateSerial(cell.date)}</v>`;
@@ -75,28 +88,33 @@ function displayLength(cell: XlsxCell): number {
   if (cell == null) return 0;
   if (typeof cell === "string") return cell.length;
   if (typeof cell === "number") return String(cell).length;
-  return "money" in cell ? String(Math.round(cell.money)).length + 5 : 10;
+  if ("money" in cell) return String(Math.round(cell.money)).length + 5;
+  if ("amount" in cell) return String(Math.round(Math.abs(cell.amount))).length + 6;
+  if ("percent" in cell) return 7;
+  return 10;
 }
 
 function sheetXml(sheet: XlsxSheet): string {
-  const allRows: Array<{ cells: XlsxCell[]; bold: boolean; highlight?: boolean }> = [
+  const titleRows = (sheet.title ?? []).map(line => ({ cells: [line] as XlsxCell[], bold: true, title: true }));
+  const allRows: Array<{ cells: XlsxCell[]; bold: boolean; highlight?: boolean; title?: boolean }> = [
+    ...titleRows,
     { cells: sheet.header, bold: true, highlight: sheet.highlightHeader },
     ...sheet.rows.map((cells, i) => ({ cells, bold: sheet.boldRows?.includes(i) ?? false })),
     ...(sheet.footer ? [{ cells: sheet.footer, bold: true }] : [])
   ];
   const columnCount = Math.max(...allRows.map(r => r.cells.length));
-  const widths = Array.from({ length: columnCount }, (_, c) => Math.min(50, Math.max(8, ...allRows.map(r => displayLength(r.cells[c]) + 2))));
+  const widths = Array.from({ length: columnCount }, (_, c) => Math.min(50, Math.max(8, ...allRows.filter(r => !r.title).map(r => displayLength(r.cells[c]) + 2))));
   const cols = widths.map((w, c) => `<col min="${c + 1}" max="${c + 1}" width="${w}" customWidth="1"/>`).join("");
   const rows = allRows
     .map((row, r) => {
-      const cells = sheet.boxed ? Array.from({ length: columnCount }, (_, c) => row.cells[c]) : row.cells;
-      return `<row r="${r + 1}">${cells.map((cell, c) => cellXml(cell, `${columnName(c)}${r + 1}`, row.bold, row.highlight, sheet.boxed)).join("")}</row>`;
+      const cells = sheet.boxed && !row.title ? Array.from({ length: columnCount }, (_, c) => row.cells[c]) : row.cells;
+      return `<row r="${r + 1}">${cells.map((cell, c) => cellXml(cell, `${columnName(c)}${r + 1}`, row.bold, row.highlight, sheet.boxed && !row.title)).join("")}</row>`;
     })
     .join("");
   return (
     `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>` +
     `<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">` +
-    `<sheetViews><sheetView workbookViewId="0" rightToLeft="1"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>` +
+    `<sheetViews><sheetView workbookViewId="0" rightToLeft="1"><pane ySplit="${titleRows.length + 1}" topLeftCell="A${titleRows.length + 2}" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>` +
     (cols ? `<cols>${cols}</cols>` : "") +
     `<sheetData>${rows}</sheetData></worksheet>`
   );
@@ -123,7 +141,8 @@ function xfXml({ numFmtId, fontId, fillId }: (typeof BASE_XFS)[number], boxed: b
 const STYLES_XML =
   `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>` +
   `<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">` +
-  `<numFmts count="2"><numFmt numFmtId="164" formatCode="&quot;₪&quot;#,##0.00"/><numFmt numFmtId="165" formatCode="dd/mm/yyyy"/></numFmts>` +
+  `<numFmts count="4"><numFmt numFmtId="164" formatCode="&quot;₪&quot;#,##0.00"/><numFmt numFmtId="165" formatCode="dd/mm/yyyy"/>` +
+  `<numFmt numFmtId="166" formatCode="#,##0;(#,##0);&quot;-&quot;"/><numFmt numFmtId="167" formatCode="0.0%;(0.0%);&quot;-&quot;"/></numFmts>` +
   `<fonts count="2"><font><sz val="11"/><name val="Arial"/></font><font><b/><sz val="11"/><name val="Arial"/></font></fonts>` +
   `<fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFFFF00"/><bgColor indexed="64"/></patternFill></fill></fills>` +
   `<borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border>` +

@@ -1751,3 +1751,28 @@ button.bottom-nav-link { border: 0; background: transparent; }
 
 /* Workers list: the target button is tinted once the worker has a personal goal. */
 .icon-btn.is-set { color: var(--color-primary); border-color: var(--color-primary); }
+
+/* דוח רווח והפסד — עיצוב של דוח כספי: סכומים מיושרים, קווי סיכום, קו כפול מתחת לשורה האחרונה */
+.statement { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-lg); padding: var(--space-6); display: grid; gap: var(--space-5); }
+.statement-head { text-align: center; display: grid; gap: var(--space-1); }
+.statement-head h2 { margin: 0; }
+.statement-company { font: var(--text-card-title); color: var(--color-text-secondary); }
+.statement-period { font: var(--text-body); }
+.statement-unit { font: var(--text-meta); color: var(--color-text-secondary); }
+.statement-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.statement-table th, .statement-table td { padding: var(--space-2) var(--space-3); text-align: start; white-space: nowrap; }
+.statement-table thead th { font: var(--text-meta); color: var(--color-text-secondary); border-bottom: 1px solid var(--color-border-strong); }
+.statement-table thead th:not(.statement-label-col), .statement-num, .statement-note { text-align: end; }
+.statement-label-col { width: 100%; }
+.statement-table tbody th { font-weight: 600; white-space: normal; }
+.statement-note { color: var(--color-text-secondary); font: var(--text-meta); }
+.statement-pct { color: var(--color-text-secondary); font: var(--text-body-sm); }
+.statement-detail th { font-weight: 400; padding-inline-start: var(--space-7); color: var(--color-text-secondary); }
+.statement-detail td { color: var(--color-text-secondary); font: var(--text-body-sm); }
+.statement-section > *, .statement-line > * { padding-top: var(--space-4); }
+.statement-subtotal th, .statement-subtotal td { font-weight: 700; border-top: 1px solid var(--color-text-primary); }
+.statement-total th, .statement-total td { font-weight: 700; border-top: 1px solid var(--color-text-primary); border-bottom: 3px double var(--color-text-primary); }
+.statement-notes { border-top: 1px solid var(--color-border); padding-top: var(--space-4); }
+.statement-notes h3 { margin: 0 0 var(--space-2); }
+.statement-notes ol { margin: 0; padding-inline-start: var(--space-5); display: grid; gap: var(--space-2); font: var(--text-body-sm); color: var(--color-text-secondary); }
+@media (max-width: 640px) { .statement { padding: var(--space-4); } }

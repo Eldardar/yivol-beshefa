@@ -53,4 +53,12 @@ describe("buildXlsx", () => {
     expect(workbook).toContain('name="דוח  1 9"');
     expect(workbook).toContain('name="דוח  1 9 2"');
   });
+
+  it("writes accounting amounts, percents and title rows above a frozen header", () => {
+    const sheet = readZip(buildXlsx([{ name: "דוח", title: ["יבול בשפע", "דוח רווח והפסד"], header: ["סעיף", "סכום", "%"], rows: [["רווח", { amount: -50 }, { percent: 0.25 }]], boldRows: [0] }]))["xl/worksheets/sheet1.xml"]!;
+    expect(sheet).toContain('<pane ySplit="3" topLeftCell="A4"');
+    expect(sheet).toContain('<c r="A1" t="inlineStr" s="1"><is><t xml:space="preserve">יבול בשפע</t></is></c>');
+    expect(sheet).toContain('<c r="B4" s="7"><v>-50</v></c>');
+    expect(sheet).toContain('<c r="C4" s="9"><v>0.25</v></c>');
+  });
 });
