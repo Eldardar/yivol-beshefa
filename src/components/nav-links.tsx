@@ -3,7 +3,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import type { ComponentType } from "react";
-import { HomeIcon, CalendarIcon, CalendarDaysIcon, ClipboardListIcon, HistoryIcon, UsersIcon, SproutIcon, TruckIcon, BarChartIcon, ChevronDownIcon, HouseIcon, TentIcon, KeyIcon, DollarIcon, ShoppingBagIcon, CameraIcon, BookOpenIcon, BellIcon } from "./icons";
+import { HomeIcon, CalendarIcon, CalendarDaysIcon, ClipboardListIcon, HistoryIcon, UsersIcon, SproutIcon, TruckIcon, BarChartIcon, ChevronDownIcon, HouseIcon, TentIcon, KeyIcon, DollarIcon, ShoppingBagIcon, CameraIcon, BookOpenIcon, BellIcon, TrendingUpIcon, TrendingDownIcon, ScaleIcon } from "./icons";
 
 export type NavChild = { href: string; label: string; icon: ComponentType<{ size?: number; className?: string }> };
 export type NavItem = { href: string; label: string; icon: ComponentType<{ size?: number; className?: string }>; children?: NavChild[] };
@@ -58,7 +58,16 @@ const ADMIN_NAV: NavItem[] = [
     ],
   },
   { href: "/admin/transport", label: "תחבורה", icon: TruckIcon },
-  { href: "/admin/expenses", label: "הוצאות", icon: DollarIcon },
+  {
+    href: "/admin/accounting",
+    label: "חשבונאות",
+    icon: DollarIcon,
+    children: [
+      { href: "/admin/income", label: "הכנסות", icon: TrendingUpIcon },
+      { href: "/admin/expenses", label: "הוצאות", icon: TrendingDownIcon },
+      { href: "/admin/balance-sheet", label: "דוח מאזן", icon: ScaleIcon },
+    ],
+  },
   {
     href: "/admin/reports",
     label: "דוחות",

@@ -433,3 +433,33 @@ export function TargetIcon(props: IconProps) {
     </Svg>
   );
 }
+
+export function TrendingUpIcon(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <path d="m3 17 6-6 4 4 8-8" />
+      <path d="M15 7h6v6" />
+    </Svg>
+  );
+}
+
+export function TrendingDownIcon(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <path d="m3 7 6 6 4-4 8 8" />
+      <path d="M15 17h6v-6" />
+    </Svg>
+  );
+}
+
+export function ScaleIcon(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <path d="M12 3v18" />
+      <path d="M7 21h10" />
+      <path d="M4 7h16" />
+      <path d="m6 7-3 7a3 3 0 0 0 6 0L6 7Z" />
+      <path d="m18 7-3 7a3 3 0 0 0 6 0l-3-7Z" />
+    </Svg>
+  );
+}
