@@ -61,6 +61,21 @@ describe("הוצאות בדוח רווח והפסד", () => {
     expect(expenseNetAmount({ amount_before_vat: null, total_ils: null, vat: 3 })).toBeNull();
   });
 
+  it("הסעיף שנבחר בהוצאה גובר על הניחוש, וערך לא תקין נדחה בשמירה", () => {
+    expect(classifyExpense(expense({ details: "סולר לטנדר", pl_section: "ADMIN" }))).toBe("ADMIN");
+    const service = new ExpenseService(db, dir);
+    const id = service.create(admin, "MANUAL", { invoice_date: "2026-08-01", pl_section: "SELLING", total_ils: 10 });
+    expect(service.list()[0]).toMatchObject({ id, pl_section: "SELLING" });
+    service.update(admin, id, { invoice_date: "2026-08-01", pl_section: "", total_ils: 10 });
+    expect(service.list()[0]!.pl_section).toBeNull();
+    expect(() => service.create(admin, "MANUAL", { pl_section: "OTHER" })).toThrow();
+
+    const pl = buildProfitAndLoss([], [expense({ pl_section: "FINANCE", amount_before_vat: 5 }), expense({ details: "סולר", amount_before_vat: 7 })]);
+    expect(pl).toMatchObject({ expensesGuessed: 1 });
+    expect(pl.finance.total).toBe(5);
+    expect(pl.costOfRevenue.total).toBe(7);
+  });
+
   it("מסווג לסעיפים לפי מילות מפתח, וברירת המחדל היא הנהלה וכלליות", () => {
     expect(classifyExpense(expense({ supplier_name: "בנק הפועלים", details: "עמלת העברה" }))).toBe("FINANCE");
     expect(classifyExpense(expense({ expense_type: "פרסום בפייסבוק" }))).toBe("SELLING");

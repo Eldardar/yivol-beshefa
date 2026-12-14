@@ -1,7 +1,7 @@
 "use client";
 import { ExcelDownloadButton } from "./export-excel-button";
 import { formatHebrewDateTime } from "@/lib/dates";
-import { EXPENSE_FIELDS, EXPENSE_SOURCE_LABEL, EXPENSE_TIMESTAMPS, type ExpenseFieldKey, type ExpenseRow } from "@/lib/expenses";
+import { EXPENSE_FIELDS, EXPENSE_SOURCE_LABEL, EXPENSE_TIMESTAMPS, expenseOptionLabel, type ExpenseFieldKey, type ExpenseRow } from "@/lib/expenses";
 import type { XlsxCell, XlsxSheet } from "@/lib/xlsx";
 
 const MONEY_FIELDS = new Set<ExpenseFieldKey>(["amount_before_vat", "vat", "total_ils"]);
@@ -12,6 +12,7 @@ function cell(row: ExpenseRow, key: ExpenseFieldKey, kind: string): XlsxCell {
   if (value == null || value === "") return null;
   if (kind === "date" && typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value)) return { date: value };
   if (MONEY_FIELDS.has(key) && typeof value === "number") return { money: value };
+  if (kind === "select") return expenseOptionLabel(EXPENSE_FIELDS.find(field => field.key === key)!, value);
   // קישור יחסי לקובץ הופך למלא, כדי שייפתח ישירות מהאקסל
   if (key === "file_link" && typeof value === "string" && value.startsWith("/")) return `${window.location.origin}${value}`;
   return value;

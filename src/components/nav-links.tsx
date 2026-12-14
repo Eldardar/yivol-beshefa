@@ -65,7 +65,7 @@ const ADMIN_NAV: NavItem[] = [
     children: [
       { href: "/admin/income", label: "הכנסות", icon: TrendingUpIcon },
       { href: "/admin/expenses", label: "הוצאות", icon: TrendingDownIcon },
-      { href: "/admin/balance-sheet", label: "דוח מאזן", icon: ScaleIcon },
+      { href: "/admin/profit-and-loss", label: "דוח רווח והפסד", icon: ScaleIcon },
     ],
   },
   {

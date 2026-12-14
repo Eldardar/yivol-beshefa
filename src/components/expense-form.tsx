@@ -33,6 +33,11 @@ export function ExpenseForm({ csrf, expense, onSaved }: { csrf: string; expense?
               {field.label}
               {field.kind === "longtext" ? (
                 <textarea className="input" name={field.key} maxLength={5000} defaultValue={expense?.[field.key] ?? undefined} />
+              ) : field.kind === "select" ? (
+                <select className="input" name={field.key} defaultValue={expense?.[field.key] ?? ""}>
+                  <option value="">לא נבחר</option>
+                  {Object.entries(field.options).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                </select>
               ) : (
                 <input
                   className="input"

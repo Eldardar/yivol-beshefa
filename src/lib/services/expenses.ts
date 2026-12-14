@@ -11,7 +11,11 @@ const emptyToNull = (value: unknown) => (value === undefined || value === null |
 const valuesSchema = z.object(
   Object.fromEntries(
     EXPENSE_FIELDS.map(field => {
-      const base = field.kind === "date" ? dateValue : field.kind === "number" ? z.coerce.number().finite(`${field.label} אינו מספר תקין`) : z.string().trim().max(field.kind === "longtext" ? 5000 : 500);
+      const base =
+        field.kind === "date" ? dateValue
+        : field.kind === "number" ? z.coerce.number().finite(`${field.label} אינו מספר תקין`)
+        : field.kind === "select" ? z.string().trim().refine(value => Object.hasOwn(field.options, value), `${field.label} אינו ערך תקין`)
+        : z.string().trim().max(field.kind === "longtext" ? 5000 : 500);
       return [field.key, z.preprocess(emptyToNull, base.nullable()).optional()];
     })
   )

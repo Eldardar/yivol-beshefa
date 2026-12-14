@@ -2,10 +2,10 @@ import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import * as z from "zod/v4";
 import type { ExpenseFile, ExpenseService } from "@/lib/services/expenses";
-import type { ExpenseSource, ExpenseValues } from "@/lib/expenses";
+import { EXPENSE_SECTIONS, type ExpenseSource, type ExpenseValues } from "@/lib/expenses";
 import { jerusalemDate } from "@/lib/dates";
 
-// השדות ש-Claude ממלא מתוך המסמך עצמו; שדות סיווג פנימיים (מחלקה, טיול, סיווג מס וכו') נשארים למילוי ידני
+// השדות ש-Claude ממלא מתוך המסמך עצמו, וגם הצעה לסעיף בדוח רווח והפסד; שאר שדות הסיווג הפנימיים (מחלקה, טיול, סיווג מס וכו') נשארים למילוי ידני
 const ExtractionSchema = z.object({
   invoice_date: z.string().nullable().describe("תאריך העסקה/החשבונית בפורמט YYYY-MM-DD"),
   supplier_name: z.string().nullable().describe("שם הספק/בית העסק שהנפיק את המסמך"),
@@ -20,6 +20,10 @@ const ExtractionSchema = z.object({
   payment_currency: z.string().nullable().describe("קוד מטבע התשלום לפי ISO 4217"),
   payment_date: z.string().nullable().describe("תאריך התשלום בפורמט YYYY-MM-DD, אם שונה או מופיע בנפרד"),
   payment_method: z.string().nullable().describe("אופן התשלום בעברית: אשראי, מזומן, העברה בנקאית, צ׳ק, ביט וכו׳ (כולל 4 ספרות אחרונות של כרטיס אם מופיעות)"),
+  pl_section: z.enum(EXPENSE_SECTIONS).nullable().describe(
+    "סעיף ההוצאה בדוח רווח והפסד של חברת שירותי קטיף ועבודה חקלאית: COST_OF_REVENUE — עלות השירותים (שכר ועבודת קבלנים בשטח, הסעות ודלק לעובדים, ציוד וכלי קטיף, מגורים וכלכלה לעובדים); " +
+    "SELLING — מכירה ושיווק (פרסום, קידום, מיתוג); ADMIN — הנהלה וכלליות (משרד, הנהלת חשבונות, ייעוץ, תוכנה, תקשורת, ביטוח כללי); FINANCE — מימון (עמלות בנק וסליקה, ריבית, הפרשי שער). null אם לא ברור"
+  ),
   invoice_type: z.string().nullable().describe("סוג המסמך בעברית: חשבונית מס, חשבונית מס/קבלה, קבלה, חשבון עסקה, חשבונית זיכוי וכו׳"),
   review_notes: z.string().nullable().describe("הערות בעברית על ערכים לא ודאיים, מסמך לא קריא או חלקי; null אם הכול ברור"),
 });

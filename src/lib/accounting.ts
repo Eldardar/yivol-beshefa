@@ -1,4 +1,4 @@
-import type { ExpenseRow } from "@/lib/expenses";
+import { EXPENSE_SECTION_LABEL, isExpenseSection, type ExpenseRow, type ExpenseSection } from "@/lib/expenses";
 import type { Period } from "@/lib/period";
 import { HEBREW_MONTHS } from "@/lib/dates";
 import type { Unit } from "@/lib/units";
@@ -45,16 +45,9 @@ export function expenseNetAmount(row: Pick<ExpenseRow, "amount_before_vat" | "to
   return round2(total - (num(row.vat) ?? 0));
 }
 
-// סעיפי דוח רווח והפסד לפי המבנה המקובל בישראל (תקני הוועדה לתקינה חשבונאית, טופס 6111)
-export type ExpenseSection = "COST_OF_REVENUE" | "SELLING" | "ADMIN" | "FINANCE";
-export const EXPENSE_SECTION_LABEL: Record<ExpenseSection, string> = {
-  COST_OF_REVENUE: "עלות השירותים",
-  SELLING: "הוצאות מכירה ושיווק",
-  ADMIN: "הוצאות הנהלה וכלליות",
-  FINANCE: "הוצאות מימון, נטו",
-};
+export { EXPENSE_SECTION_LABEL, type ExpenseSection };
 
-// סיווג לפי מילות מפתח בשדות הסיווג של ההוצאה (סוג הוצאה, קטגוריה, מחלקה, סיווג מס, תחום, פרטים, ספק).
+// הסעיף שנבחר בהוצאה קובע. בלי בחירה — ניחוש לפי מילות מפתח בשדות הסיווג של ההוצאה (סוג הוצאה, קטגוריה, מחלקה, סיווג מס, תחום, פרטים, ספק).
 // הסדר קובע: מימון, שיווק, עלות השירותים — ומה שלא זוהה נרשם בהנהלה וכלליות.
 const SECTION_KEYWORDS: Array<[ExpenseSection, string[]]> = [
   ["FINANCE", ["מימון", "ריבית", "עמלה", "עמלות", "בנק", "הפרשי שער", "הפרשי הצמדה", "סליקה"]],
@@ -72,6 +65,7 @@ function classificationText(row: ExpenseRow): string {
 }
 
 export function classifyExpense(row: ExpenseRow): ExpenseSection {
+  if (isExpenseSection(row.pl_section)) return row.pl_section;
   const text = classificationText(row);
   for (const [section, words] of SECTION_KEYWORDS) if (words.some(word => text.includes(word))) return section;
   return "ADMIN";
@@ -98,15 +92,19 @@ export type ProfitAndLoss = {
   expenseCount: number;
   // הוצאות ללא סכום — אינן נכללות, ומוצגות כהערה
   expensesWithoutAmount: number;
+  // הוצאות ללא סעיף שנבחר, שסווגו לפי מילות מפתח
+  expensesGuessed: number;
   shiftsMissingRates: number;
 };
 
 export function buildProfitAndLoss(shifts: IncomeShift[], expenses: ExpenseRow[]): ProfitAndLoss {
   const buckets: Record<ExpenseSection, Map<string, number>> = { COST_OF_REVENUE: new Map(), SELLING: new Map(), ADMIN: new Map(), FINANCE: new Map() };
   let expensesWithoutAmount = 0;
+  let expensesGuessed = 0;
   for (const row of expenses) {
     const amount = expenseNetAmount(row);
     if (amount == null) { expensesWithoutAmount += 1; continue; }
+    if (!isExpenseSection(row.pl_section)) expensesGuessed += 1;
     const lines = buckets[classifyExpense(row)];
     const label = expenseLineLabel(row);
     lines.set(label, round2((lines.get(label) ?? 0) + amount));
@@ -127,6 +125,7 @@ export function buildProfitAndLoss(shifts: IncomeShift[], expenses: ExpenseRow[]
     profitBeforeTax: round2(operatingProfit - finance.total),
     expenseCount: expenses.length - expensesWithoutAmount,
     expensesWithoutAmount,
+    expensesGuessed,
     shiftsMissingRates: shifts.filter(s => s.missingRates > 0).length,
   };
 }
@@ -207,7 +206,8 @@ export function statementNotes(current: ProfitAndLoss): string[] {
   return [
     "הכנסות ממתן שירותים: הכנסת החברה ממשמרות שנסגרו בתקופה — התוצאה הסופית שהוזנה בסיום המשמרת × הכנסת החברה ליחידה בחלקה, לפי תאריך המשמרת." +
       (current.shiftsMissingRates > 0 ? ` ב-${current.shiftsMissingRates} משמרות יש יחידות ללא תעריף, והן אינן נכללות.` : ""),
-    "הוצאות: מתוך עמוד ההוצאות, לפי תאריך העסקה בחשבונית, בסכום לפני מע\"מ. הסיווג לסעיפים נעשה לפי סוג ההוצאה, הקטגוריה והפרטים שלה; הוצאה שלא זוהה לה סעיף נרשמת בהוצאות הנהלה וכלליות." +
+    "הוצאות: מתוך עמוד ההוצאות, לפי תאריך העסקה בחשבונית, בסכום לפני מע\"מ. כל הוצאה נרשמת בסעיף שנבחר לה בעמוד ההוצאות." +
+      (current.expensesGuessed > 0 ? ` ל-${current.expensesGuessed} הוצאות לא נבחר סעיף, והן סווגו אוטומטית לפי סוג ההוצאה והפרטים שלה (ומה שלא זוהה — בהנהלה וכלליות).` : "") +
       (current.expensesWithoutAmount > 0 ? ` ${current.expensesWithoutAmount} הוצאות ללא סכום אינן נכללות.` : ""),
     "הדוח אינו כולל שכר עובדים שלא נרשם כהוצאה, פחת והוצאות מסים על הכנסה.",
   ];

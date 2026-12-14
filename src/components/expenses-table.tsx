@@ -5,7 +5,7 @@ import { CheckIcon, ChevronDownIcon, EyeIcon, XIcon } from "./icons";
 import { DeleteExpenseButton, EditExpenseButton } from "./expense-actions";
 import { formatHebrewDate, formatHebrewDateTime } from "@/lib/dates";
 import { formatMoney } from "@/lib/format";
-import { EDITABLE_FIELDS, EXPENSE_FIELDS, EXPENSE_SOURCE_LABEL, EXPENSE_TIMESTAMPS, type ExpenseFieldKey, type ExpenseRow } from "@/lib/expenses";
+import { EDITABLE_FIELDS, EXPENSE_FIELDS, EXPENSE_SOURCE_LABEL, EXPENSE_TIMESTAMPS, expenseOptionLabel, type ExpenseFieldKey, type ExpenseRow } from "@/lib/expenses";
 
 const MONEY_FIELDS = new Set<ExpenseFieldKey>(["amount_before_vat", "vat", "total_ils"]);
 // הקישור והשם של הקובץ מוצגים ככפתור צפייה, לא כטקסט
@@ -15,6 +15,7 @@ const COLUMNS = 11;
 function display(row: ExpenseRow, key: ExpenseFieldKey, kind: string): string {
   const value = row[key];
   if (value == null || value === "") return "—";
+  if (kind === "select") return expenseOptionLabel(EXPENSE_FIELDS.find(field => field.key === key)!, value) ?? "—";
   if (kind === "date" && typeof value === "string") return formatHebrewDate(value);
   if (MONEY_FIELDS.has(key) && typeof value === "number") return formatMoney(value);
   return String(value);
@@ -137,12 +138,17 @@ function EditableCell({ csrf, row, field, onDone }: { csrf: string; row: Expense
     }
   }
 
-  const common = { className: "input", value, autoFocus: true, disabled: saving, "aria-label": field.label, onKeyDown, onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setValue(e.target.value) };
+  const common = { className: "input", value, autoFocus: true, disabled: saving, "aria-label": field.label, onKeyDown, onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => setValue(e.target.value) };
   return (
     <div className="cell-editor">
       <div className="cell-editor-row">
         {field.kind === "longtext" ? (
           <textarea {...common} rows={3} maxLength={5000} />
+        ) : field.kind === "select" ? (
+          <select {...common}>
+            <option value="">לא נבחר</option>
+            {Object.entries(field.options).map(([option, label]) => <option key={option} value={option}>{label}</option>)}
+          </select>
         ) : (
           <input {...common} type={field.kind === "date" ? "date" : field.kind === "number" ? "number" : "text"} step={field.kind === "number" ? "any" : undefined} maxLength={field.kind === "text" ? 500 : undefined} />
         )}

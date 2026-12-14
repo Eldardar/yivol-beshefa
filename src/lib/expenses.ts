@@ -1,8 +1,19 @@
 import { resolvePeriod, type Period, type PeriodQuery } from "@/lib/period";
 
 // הגדרת שדות ההוצאה — מקור יחיד לטופס, לטבלה, לשמירה ולחילוץ האוטומטי
-export type ExpenseFieldKind = "date" | "text" | "longtext" | "number";
-export type ExpenseField = { key: string; label: string; kind: ExpenseFieldKind };
+export type ExpenseFieldKind = "date" | "text" | "longtext" | "number" | "select";
+export type ExpenseField = { key: string; label: string; kind: ExpenseFieldKind; options?: Readonly<Record<string, string>> };
+
+// סעיפי דוח רווח והפסד לפי המבנה המקובל בישראל (תקני הוועדה לתקינה חשבונאית, טופס 6111)
+export const EXPENSE_SECTIONS = ["COST_OF_REVENUE", "SELLING", "ADMIN", "FINANCE"] as const;
+export type ExpenseSection = (typeof EXPENSE_SECTIONS)[number];
+export const EXPENSE_SECTION_LABEL: Record<ExpenseSection, string> = {
+  COST_OF_REVENUE: "עלות השירותים",
+  SELLING: "הוצאות מכירה ושיווק",
+  ADMIN: "הוצאות הנהלה וכלליות",
+  FINANCE: "הוצאות מימון, נטו",
+};
+export const isExpenseSection = (value: unknown): value is ExpenseSection => (EXPENSE_SECTIONS as readonly unknown[]).includes(value);
 
 export const EXPENSE_FIELDS = [
   { key: "invoice_date", label: "תאריך עסקה בחשבונית", kind: "date" },
@@ -27,6 +38,7 @@ export const EXPENSE_FIELDS = [
   { key: "invoice_type", label: "סוג חשבונית", kind: "text" },
   { key: "tax_classification", label: "סיווג מס", kind: "text" },
   { key: "expense_type", label: "סוג הוצאה", kind: "text" },
+  { key: "pl_section", label: "סעיף בדוח רווח והפסד", kind: "select", options: EXPENSE_SECTION_LABEL },
   { key: "personal_area", label: "אזור אישי", kind: "text" },
   { key: "statement_line_date", label: "תאריך שורה באשראי או בנק", kind: "date" },
   { key: "has_local_file", label: "יש קובץ במחשב", kind: "text" },
@@ -43,6 +55,12 @@ export const EXPENSE_FIELDS = [
 ] as const satisfies readonly ExpenseField[];
 
 export type ExpenseFieldKey = (typeof EXPENSE_FIELDS)[number]["key"];
+
+// ערך לתצוגה: בשדה בחירה — התווית של האפשרות
+export function expenseOptionLabel(field: ExpenseField, value: string | number | null | undefined): string | null {
+  if (value == null || value === "") return null;
+  return field.options?.[String(value)] ?? String(value);
+}
 export type ExpenseValues = Partial<Record<ExpenseFieldKey, string | number | null>>;
 export type ExpenseSource = "MANUAL" | "CAMERA" | "UPLOAD";
 

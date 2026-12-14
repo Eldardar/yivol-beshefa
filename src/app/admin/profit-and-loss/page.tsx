@@ -11,7 +11,7 @@ import { ExpenseService } from "@/lib/services/expenses";
 
 export const dynamic = "force-dynamic";
 
-export default async function BalanceSheet({ searchParams }: { searchParams: Promise<{ view?: string; y?: string; m?: string; from?: string; to?: string }> }) {
+export default async function ProfitAndLossPage({ searchParams }: { searchParams: Promise<{ view?: string; y?: string; m?: string; from?: string; to?: string }> }) {
   const user = await requireAdmin();
   const period = resolvePeriod(await searchParams, jerusalemDate());
   const income = new IncomeService(db());
@@ -25,10 +25,10 @@ export default async function BalanceSheet({ searchParams }: { searchParams: Pro
 
   return (
     <AppShell user={user}>
-      <h1>דוח מאזן</h1>
-      <PeriodTabs period={period} basePath="/admin/balance-sheet" label="תקופת הדוח" />
+      <h1>דוח רווח והפסד</h1>
+      <PeriodTabs period={period} basePath="/admin/profit-and-loss" label="תקופת הדוח" />
       <div className="table-toolbar">
-        <PeriodControl period={period} basePath="/admin/balance-sheet" />
+        <PeriodControl period={period} basePath="/admin/profit-and-loss" />
         <div className="expenses-actions">
           <ProfitLossExportButton rows={rows} periodLabel={period.label} priorLabel={priorLabel} revenue={current.revenue} priorRevenue={prior?.revenue ?? null} fileLabel={period.fileLabel} notes={statementNotes(current)} />
         </div>
