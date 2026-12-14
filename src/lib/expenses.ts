@@ -5,13 +5,15 @@ export type ExpenseFieldKind = "date" | "text" | "longtext" | "number" | "select
 export type ExpenseField = { key: string; label: string; kind: ExpenseFieldKind; options?: Readonly<Record<string, string>> };
 
 // סעיפי דוח רווח והפסד לפי המבנה המקובל בישראל (תקני הוועדה לתקינה חשבונאית, טופס 6111)
-export const EXPENSE_SECTIONS = ["COST_OF_REVENUE", "SELLING", "ADMIN", "FINANCE"] as const;
+// PAYROLL: תשלום שכר לעובדים — השכר נספר בדוח מתוך המשמרות, ולכן הוצאה כזו אינה נספרת שוב
+export const EXPENSE_SECTIONS = ["COST_OF_REVENUE", "SELLING", "ADMIN", "FINANCE", "PAYROLL"] as const;
 export type ExpenseSection = (typeof EXPENSE_SECTIONS)[number];
 export const EXPENSE_SECTION_LABEL: Record<ExpenseSection, string> = {
   COST_OF_REVENUE: "עלות השירותים",
   SELLING: "הוצאות מכירה ושיווק",
   ADMIN: "הוצאות הנהלה וכלליות",
   FINANCE: "הוצאות מימון, נטו",
+  PAYROLL: "שכר עובדים (נספר מהמשמרות)",
 };
 export const isExpenseSection = (value: unknown): value is ExpenseSection => (EXPENSE_SECTIONS as readonly unknown[]).includes(value);
 

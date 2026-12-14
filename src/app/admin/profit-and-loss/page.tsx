@@ -8,18 +8,21 @@ import { resolvePeriod } from "@/lib/period";
 import { buildProfitAndLoss, comparativePeriod, statementNotes, statementRows } from "@/lib/accounting";
 import { IncomeService } from "@/lib/services/income";
 import { ExpenseService } from "@/lib/services/expenses";
+import { PayrollService } from "@/lib/services/payroll";
 
 export const dynamic = "force-dynamic";
 
 export default async function ProfitAndLossPage({ searchParams }: { searchParams: Promise<{ view?: string; y?: string; m?: string; from?: string; to?: string }> }) {
   const user = await requireAdmin();
-  const period = resolvePeriod(await searchParams, jerusalemDate());
+  const today = jerusalemDate();
+  const period = resolvePeriod(await searchParams, today);
   const income = new IncomeService(db());
   const expenses = new ExpenseService(db());
+  const payroll = new PayrollService(db());
 
-  const current = buildProfitAndLoss(income.list(period.range), expenses.list(period.range));
+  const current = buildProfitAndLoss(income.list(period.range), expenses.list(period.range), payroll.summary(today, period.range));
   const comparison = comparativePeriod(period);
-  const prior = comparison ? buildProfitAndLoss(income.list(comparison.range), expenses.list(comparison.range)) : null;
+  const prior = comparison ? buildProfitAndLoss(income.list(comparison.range), expenses.list(comparison.range), payroll.summary(today, comparison.range)) : null;
   const rows = statementRows(current, prior);
   const priorLabel = comparison?.label ?? null;
 

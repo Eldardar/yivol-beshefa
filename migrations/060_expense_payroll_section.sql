@@ -1,0 +1,52 @@
+-- סעיף נוסף: PAYROLL — תשלום שכר שכבר נספר בדוח מתוך המשמרות, ולכן אינו נספר שוב.
+-- SQLite אינו משנה CHECK קיים, ולכן הטבלה נבנית מחדש עם אותן עמודות
+CREATE TABLE expenses_new (
+ id INTEGER PRIMARY KEY,
+ source TEXT NOT NULL CHECK(source IN ('MANUAL','CAMERA','UPLOAD')),
+ invoice_date TEXT CHECK(invoice_date IS NULL OR invoice_date GLOB '[0-9][0-9][0-9][0-9]-[0-1][0-9]-[0-3][0-9]'),
+ business_type TEXT,
+ business_department TEXT,
+ secondary_category TEXT,
+ execution_area TEXT,
+ trip TEXT,
+ supplier_name TEXT,
+ invoice_number TEXT,
+ details TEXT,
+ transaction_currency TEXT,
+ exchange_rate REAL,
+ amount_transaction_currency REAL,
+ amount_before_vat REAL,
+ vat REAL,
+ total_ils REAL,
+ payment_currency TEXT,
+ payment_date TEXT,
+ paying_account TEXT,
+ payment_method TEXT,
+ invoice_type TEXT,
+ tax_classification TEXT,
+ expense_type TEXT,
+ personal_area TEXT,
+ statement_line_date TEXT,
+ has_local_file TEXT,
+ report_folder TEXT,
+ in_ledger TEXT,
+ ledger_line TEXT,
+ tax_year INTEGER,
+ handling_status TEXT,
+ extra_details TEXT,
+ processing_date TEXT,
+ new_file_name TEXT,
+ file_link TEXT,
+ review_notes TEXT,
+ file_path TEXT,
+ file_mime TEXT,
+ created_by INTEGER NOT NULL REFERENCES users(id),
+ created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ extraction_failed INTEGER NOT NULL DEFAULT 0 CHECK(extraction_failed IN (0,1)),
+ updated_at TEXT,
+ pl_section TEXT CHECK(pl_section IS NULL OR pl_section IN ('COST_OF_REVENUE','SELLING','ADMIN','FINANCE','PAYROLL')));
+INSERT INTO expenses_new(id,source,invoice_date,business_type,business_department,secondary_category,execution_area,trip,supplier_name,invoice_number,details,transaction_currency,exchange_rate,amount_transaction_currency,amount_before_vat,vat,total_ils,payment_currency,payment_date,paying_account,payment_method,invoice_type,tax_classification,expense_type,personal_area,statement_line_date,has_local_file,report_folder,in_ledger,ledger_line,tax_year,handling_status,extra_details,processing_date,new_file_name,file_link,review_notes,file_path,file_mime,created_by,created_at,extraction_failed,updated_at,pl_section) SELECT id,source,invoice_date,business_type,business_department,secondary_category,execution_area,trip,supplier_name,invoice_number,details,transaction_currency,exchange_rate,amount_transaction_currency,amount_before_vat,vat,total_ils,payment_currency,payment_date,paying_account,payment_method,invoice_type,tax_classification,expense_type,personal_area,statement_line_date,has_local_file,report_folder,in_ledger,ledger_line,tax_year,handling_status,extra_details,processing_date,new_file_name,file_link,review_notes,file_path,file_mime,created_by,created_at,extraction_failed,updated_at,pl_section FROM expenses;
+DROP TABLE expenses;
+ALTER TABLE expenses_new RENAME TO expenses;
+CREATE INDEX expenses_invoice_date ON expenses(invoice_date);
+CREATE INDEX expenses_extraction_failed ON expenses(extraction_failed) WHERE extraction_failed=1;

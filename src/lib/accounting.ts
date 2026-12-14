@@ -2,6 +2,7 @@ import { EXPENSE_SECTION_LABEL, isExpenseSection, type ExpenseRow, type ExpenseS
 import type { Period } from "@/lib/period";
 import { HEBREW_MONTHS } from "@/lib/dates";
 import type { Unit } from "@/lib/units";
+import type { PayrollSummary } from "@/lib/services/payroll";
 
 // ---------- הכנסות ----------
 // הכנסת החברה ממשמרת: התוצאה הסופית שהמנהל הזין בסיום המשמרת × הכנסת החברה ליחידה בחלקה.
@@ -79,7 +80,9 @@ export function expenseLineLabel(row: ExpenseRow): string {
 
 // ---------- דוח רווח והפסד ----------
 export type StatementLine = { label: string; amount: number };
-export type StatementSection = { key: ExpenseSection; label: string; lines: StatementLine[]; total: number };
+// סעיפי הדוח — כל הסעיפים פרט ל-PAYROLL, שאינו סעיף אלא סימון של הוצאה שכבר נספרה
+type ReportSection = Exclude<ExpenseSection, "PAYROLL">;
+export type StatementSection = { key: ReportSection; label: string; lines: StatementLine[]; total: number };
 export type ProfitAndLoss = {
   revenue: number;
   costOfRevenue: StatementSection;
@@ -95,22 +98,31 @@ export type ProfitAndLoss = {
   // הוצאות ללא סעיף שנבחר, שסווגו לפי מילות מפתח
   expensesGuessed: number;
   shiftsMissingRates: number;
+  // שכר העובדים מהמשמרות (שורה ראשונה בעלות השירותים), והוצאות שסומנו כתשלום שכר ולכן לא נספרו שוב
+  payroll: PayrollSummary;
+  payrollExpensesExcluded: number;
 };
 
-export function buildProfitAndLoss(shifts: IncomeShift[], expenses: ExpenseRow[]): ProfitAndLoss {
-  const buckets: Record<ExpenseSection, Map<string, number>> = { COST_OF_REVENUE: new Map(), SELLING: new Map(), ADMIN: new Map(), FINANCE: new Map() };
+export const PAYROLL_LINE_LABEL = "שכר עובדים (מהמשמרות)";
+const NO_PAYROLL: PayrollSummary = { total: 0, workers: 0, shifts: 0, unratedQuantities: 0 };
+
+export function buildProfitAndLoss(shifts: IncomeShift[], expenses: ExpenseRow[], payroll: PayrollSummary = NO_PAYROLL): ProfitAndLoss {
+  const buckets: Record<ReportSection, Map<string, number>> = { COST_OF_REVENUE: new Map(), SELLING: new Map(), ADMIN: new Map(), FINANCE: new Map() };
   let expensesWithoutAmount = 0;
   let expensesGuessed = 0;
+  let payrollExpensesExcluded = 0;
   for (const row of expenses) {
+    if (row.pl_section === "PAYROLL") { payrollExpensesExcluded += 1; continue; }
     const amount = expenseNetAmount(row);
     if (amount == null) { expensesWithoutAmount += 1; continue; }
     if (!isExpenseSection(row.pl_section)) expensesGuessed += 1;
-    const lines = buckets[classifyExpense(row)];
+    const lines = buckets[classifyExpense(row) as ReportSection];
     const label = expenseLineLabel(row);
     lines.set(label, round2((lines.get(label) ?? 0) + amount));
   }
-  const section = (key: ExpenseSection): StatementSection => {
+  const section = (key: ReportSection): StatementSection => {
     const lines = [...buckets[key].entries()].map(([label, amount]) => ({ label, amount })).sort((a, b) => b.amount - a.amount || a.label.localeCompare(b.label, "he"));
+    if (key === "COST_OF_REVENUE" && payroll.total !== 0) lines.unshift({ label: PAYROLL_LINE_LABEL, amount: payroll.total });
     return { key, label: EXPENSE_SECTION_LABEL[key], lines, total: round2(lines.reduce((sum, l) => sum + l.amount, 0)) };
   };
   const revenue = incomeTotal(shifts);
@@ -123,9 +135,11 @@ export function buildProfitAndLoss(shifts: IncomeShift[], expenses: ExpenseRow[]
   return {
     revenue, costOfRevenue, grossProfit, selling, admin, operatingProfit, finance,
     profitBeforeTax: round2(operatingProfit - finance.total),
-    expenseCount: expenses.length - expensesWithoutAmount,
+    expenseCount: expenses.length - expensesWithoutAmount - payrollExpensesExcluded,
     expensesWithoutAmount,
     expensesGuessed,
+    payroll,
+    payrollExpensesExcluded,
     shiftsMissingRates: shifts.filter(s => s.missingRates > 0).length,
   };
 }
@@ -209,6 +223,11 @@ export function statementNotes(current: ProfitAndLoss): string[] {
     "הוצאות: מתוך עמוד ההוצאות, לפי תאריך העסקה בחשבונית, בסכום לפני מע\"מ. כל הוצאה נרשמת בסעיף שנבחר לה בעמוד ההוצאות." +
       (current.expensesGuessed > 0 ? ` ל-${current.expensesGuessed} הוצאות לא נבחר סעיף, והן סווגו אוטומטית לפי סוג ההוצאה והפרטים שלה (ומה שלא זוהה — בהנהלה וכלליות).` : "") +
       (current.expensesWithoutAmount > 0 ? ` ${current.expensesWithoutAmount} הוצאות ללא סכום אינן נכללות.` : ""),
-    "הדוח אינו כולל שכר עובדים שלא נרשם כהוצאה, פחת והוצאות מסים על הכנסה.",
+    `שכר עובדים: מחושב מהמשמרות כמו בדוח העובדים — הכמות של כל עובד × תעריף העובד ליחידה בחלקה, במשמרות שנסגרו ובמשמרות שפורסמו ותאריכן עבר` +
+      (current.payroll.total ? ` (${current.payroll.workers} עובדים, ${current.payroll.shifts} משמרות)` : "") +
+      ". זהו השכר ברוטו לעובד, ללא עלויות מעביד (ביטוח לאומי, פנסיה) שלא נרשמו כהוצאה." +
+      (current.payroll.unratedQuantities > 0 ? ` ${current.payroll.unratedQuantities} דיווחי כמות ביחידות ללא תעריף עובד אינם נכללים.` : "") +
+      (current.payrollExpensesExcluded > 0 ? ` ${current.payrollExpensesExcluded} הוצאות שסומנו כ"שכר עובדים" אינן נספרות שוב.` : ""),
+    "הדוח אינו כולל פחת והוצאות מסים על הכנסה.",
   ];
 }

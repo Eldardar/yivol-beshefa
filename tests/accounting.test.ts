@@ -6,8 +6,9 @@ import type Database from "better-sqlite3";
 import { createTestDb } from "@/lib/db";
 import { IncomeService } from "@/lib/services/income";
 import { ExpenseService } from "@/lib/services/expenses";
+import { PayrollService } from "@/lib/services/payroll";
 import { resolvePeriod } from "@/lib/period";
-import { buildProfitAndLoss, classifyExpense, comparativePeriod, expenseNetAmount, formatAccounting, incomeByFarm, statementRows } from "@/lib/accounting";
+import { PAYROLL_LINE_LABEL, buildProfitAndLoss, classifyExpense, comparativePeriod, expenseNetAmount, formatAccounting, incomeByFarm, statementRows } from "@/lib/accounting";
 import type { ExpenseRow } from "@/lib/expenses";
 
 let db: Database.Database;
@@ -125,5 +126,41 @@ describe("דוח רווח והפסד", () => {
     expect(formatAccounting(-50)).toBe("(50)");
     expect(formatAccounting(0.2)).toBe("-");
     expect(formatAccounting(null)).toBe("");
+  });
+});
+
+describe("שכר עובדים בדוח רווח והפסד", () => {
+  function picker(name: string, phone: string): number {
+    return Number(db.prepare("INSERT INTO users(name,email,phone,role,password_hash) VALUES(?,?,?,?,?)").run(name, `${phone}@example.com`, phone, "PICKER", "x").lastInsertRowid);
+  }
+  function report(shiftId: number, userId: number, unit: string, quantity: number) {
+    db.prepare("INSERT OR IGNORE INTO shift_pickers(shift_id,user_id) VALUES(?,?)").run(shiftId, userId);
+    db.prepare("INSERT INTO quantities(shift_id,user_id,quantity,unit,updated_by) VALUES(?,?,?,?,?)").run(shiftId, userId, quantity, unit, admin);
+  }
+
+  it("מחשב כמות × תעריף העובד במשמרות שנסגרו או שעברו, לפי התקופה", () => {
+    db.prepare("INSERT INTO field_unit_rates(field_id,unit,rate_nis) VALUES(?,?,?)").run(field, "DOLAV", 40);
+    const a = picker("עובד א", "0501111111");
+    const b = picker("עובד ב", "0502222222");
+    const closed = shift("2026-08-10", "COMPLETED", []);
+    report(closed, a, "DOLAV", 3);
+    report(closed, b, "DOLAV", 2);
+    report(closed, b, "BUCKET", 9);
+    report(shift("2026-08-11", "PUBLISHED", []), a, "DOLAV", 1);
+    report(shift("2026-08-20", "PUBLISHED", []), a, "DOLAV", 100);
+    report(shift("2026-08-12", "CANCELLED", []), a, "DOLAV", 100);
+    report(shift("2026-09-01", "COMPLETED", []), a, "DOLAV", 100);
+
+    const summary = new PayrollService(db).summary("2026-08-15", { start: "2026-08-01", end: "2026-09-01" });
+    expect(summary).toEqual({ total: 240, workers: 2, shifts: 2, unratedQuantities: 1 });
+
+    const pl = buildProfitAndLoss([], [], summary);
+    expect(pl.costOfRevenue.lines[0]).toEqual({ label: PAYROLL_LINE_LABEL, amount: 240 });
+    expect(pl.grossProfit).toBe(-240);
+  });
+
+  it("הוצאה שסומנה כשכר עובדים אינה נספרת שוב", () => {
+    const pl = buildProfitAndLoss([], [expense({ pl_section: "PAYROLL", amount_before_vat: 500 }), expense({ pl_section: "ADMIN", amount_before_vat: 10 })], { total: 300, workers: 1, shifts: 1, unratedQuantities: 0 });
+    expect(pl).toMatchObject({ payrollExpensesExcluded: 1, expenseCount: 1, operatingProfit: -310 });
   });
 });
