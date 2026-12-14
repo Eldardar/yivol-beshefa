@@ -21,25 +21,22 @@ function FilePreview({ row }: { row: ExpenseRow }) {
 function FailedExpense({ csrf, row, onBack, onDone }: { csrf: string; row: ExpenseRow; onBack?: () => void; onDone: () => void }) {
   return (
     <div className="stack">
-      {onBack && (
-        <div>
-          <button type="button" className="btn secondary btn-sm btn-icon-leading" onClick={onBack}><ArrowRightIcon size={16} /><span>חזרה לרשימה</span></button>
+      {/* פעולות בראש המודאל — מתחת לתצוגה המקדימה הגבוהה הן נעלמו מהעין */}
+      <div className="expense-failed-toolbar">
+        {onBack && <button type="button" className="btn secondary btn-sm btn-icon-leading" onClick={onBack}><ArrowRightIcon size={16} /><span>חזרה לרשימה</span></button>}
+        <div className="expenses-actions">
+          {Boolean(row.has_file) && (
+            <>
+              <a className="btn secondary btn-sm btn-icon-leading" href={fileUrl(row)} target="_blank" rel="noopener"><EyeIcon size={18} /><span>צפייה</span></a>
+              <a className="btn secondary btn-sm btn-icon-leading" href={`${fileUrl(row)}?download=1`} download={fileName(row)}><DownloadIcon size={18} /><span>הורדה</span></a>
+            </>
+          )}
+          <DeleteExpenseButton csrf={csrf} row={row} small={false} onDeleted={onDone} />
         </div>
-      )}
+      </div>
       {typeof row.review_notes === "string" && row.review_notes && <p className="alert expense-failed-notes">{row.review_notes}</p>}
       <div className="expense-failed-layout">
-        <div className="stack">
-          <FilePreview row={row} />
-          <div className="expenses-actions">
-            {Boolean(row.has_file) && (
-              <>
-                <a className="btn secondary btn-sm btn-icon-leading" href={fileUrl(row)} target="_blank" rel="noopener"><EyeIcon size={18} /><span>צפייה</span></a>
-                <a className="btn secondary btn-sm btn-icon-leading" href={`${fileUrl(row)}?download=1`} download={fileName(row)}><DownloadIcon size={18} /><span>הורדה</span></a>
-              </>
-            )}
-            <DeleteExpenseButton csrf={csrf} row={row} small={false} onDeleted={onDone} />
-          </div>
-        </div>
+        <FilePreview row={row} />
         {/* key — כדי שמעבר בין קבצים יאפס את הטופס לערכים של הקובץ הנבחר */}
         <ExpenseForm key={row.id} csrf={csrf} expense={row} onSaved={onDone} />
       </div>
