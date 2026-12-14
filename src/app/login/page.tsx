@@ -4,14 +4,16 @@ import { currentUser, db, pendingUser } from "@/lib/server";
 import { SiteContentService } from "@/lib/services/site-content";
 import { quoteDir } from "@/lib/site-content";
 import { AuthShell } from "@/components/auth-shell";
+import { safeReturnPath } from "@/lib/security";
 import { QuoteGallery } from "@/components/quote-gallery";
 import { InactiveAccountNotice } from "@/components/inactive-account-notice";
 
-export default async function Login({ searchParams }: { searchParams: Promise<{ error?: string; inactive?: string; changed?: string; reset?: string; verified?: string; activated?: string; registered?: string; verifyError?: string }> }) {
+export default async function Login({ searchParams }: { searchParams: Promise<{ error?: string; inactive?: string; changed?: string; reset?: string; verified?: string; activated?: string; registered?: string; verifyError?: string; next?: string }> }) {
+  const { error, inactive, changed, reset, verified, activated, registered, verifyError, next: nextRaw } = await searchParams;
+  const next = safeReturnPath(nextRaw);
   const user = await currentUser();
-  if (user) redirect(user.mustChangePassword ? "/change-password" : "/");
+  if (user) redirect(user.mustChangePassword ? "/change-password" : next);
   if (await pendingUser()) redirect("/pending");
-  const { error, inactive, changed, reset, verified, activated, registered, verifyError } = await searchParams;
 
   return (
     <AuthShell
@@ -29,6 +31,7 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
         {activated && <p className="alert" role="status">כתובת הדוא״ל אומתה והחשבון פעיל. אפשר להתחבר.</p>}
         {verifyError && <p className="alert" role="alert">{verifyError}</p>}
         <form action="/api/login" method="post" className="stack">
+          {next !== "/" && <input type="hidden" name="next" value={next} />}
           <div className="field">
             <label htmlFor="email">דוא״ל</label>
             <input className="input" id="email" name="email" type="email" autoComplete="username" required maxLength={254} />
