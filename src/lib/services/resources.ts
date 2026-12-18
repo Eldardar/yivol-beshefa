@@ -1,7 +1,7 @@
 import type { AppDb } from "@/lib/db";
 import { farmSchema, pickerCreateSchema, plantationFieldSchema, userUpdateSchema, vehicleSchema } from "@/lib/schemas";
 import { generateInitialPassword, hashPassword } from "@/lib/security";
-import { isMapsLink, locationCoordinates, type Coordinates } from "@/lib/geo";
+import { chooseCoordinates, isMapsLink, type Coordinates, type CoordinatesEntry } from "@/lib/geo";
 import type { Unit } from "@/lib/units";
 
 // Creating and editing the admin's resources (farms, plantation fields, vehicles, workers). Shared by the admin
@@ -50,11 +50,11 @@ export class ResourceService {
     })();
   }
 
-  /** Returns the new field's id and a warning when a maps link gave no coordinates. */
-  async createField(actorId: number, raw: unknown): Promise<{ id: number; warning: string }> {
+  /** Returns the new field's id and a warning when a maps link gave no coordinates. Typed coordinates win over the link. */
+  async createField(actorId: number, raw: unknown, typedCoordinates?: CoordinatesEntry): Promise<{ id: number; warning: string }> {
     const input = plantationFieldSchema.parse(raw);
     this.assertAdmin(actorId);
-    const coordinates = await locationCoordinates(undefined, input.location);
+    const coordinates = await chooseCoordinates(undefined, input.location, typedCoordinates);
     const id = this.db.transaction(() => {
       const farm = this.db.prepare("SELECT active FROM farms WHERE id=?").get(input.farmId) as { active: number } | undefined;
       if (!farm?.active) throw new Error("החקלאי אינו פעיל");
@@ -67,11 +67,11 @@ export class ResourceService {
   }
 
   /** The field stays on its farm (farmId must match). Returns a warning when a maps link gave no coordinates. */
-  async updateField(actorId: number, fieldId: number, raw: unknown): Promise<{ warning: string }> {
+  async updateField(actorId: number, fieldId: number, raw: unknown, typedCoordinates?: CoordinatesEntry): Promise<{ warning: string }> {
     const input = plantationFieldSchema.parse(raw);
     this.assertAdmin(actorId);
     const previous = this.db.prepare("SELECT location,latitude,longitude FROM plantation_fields WHERE id=? AND farm_id=?").get(fieldId, input.farmId) as StoredLocation | undefined;
-    const coordinates = await locationCoordinates(previous, input.location);
+    const coordinates = await chooseCoordinates(previous, input.location, typedCoordinates);
     this.db.transaction(() => {
       const result = this.db.prepare("UPDATE plantation_fields SET name=?,fruit_type=?,fruit_subtype=?,size=?,location=?,latitude=?,longitude=?,details=? WHERE id=? AND farm_id=?").run(input.name, input.fruitType, input.fruitSubtype, input.size, input.location, coordinates?.latitude ?? null, coordinates?.longitude ?? null, input.details, fieldId, input.farmId);
       if (result.changes !== 1) throw new Error("החלקה לא נמצאה");

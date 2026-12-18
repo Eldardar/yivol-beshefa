@@ -19,7 +19,7 @@ import { renderShiftReportPdf, shiftReportData, shiftReportFileName } from "@/li
 import { shiftFinishSchema, shiftReportSchema, shiftResultSchema, shiftSchema, unitSchema, workerGoalSchema, workerHoursSchema } from "@/lib/schemas";
 import { UNITS, type Unit } from "@/lib/units";
 import { escapeHtml, requestBodyIssue, requestUrl } from "@/lib/http";
-import { isMapsLink, locationCoordinates, type Coordinates } from "@/lib/geo";
+import { chooseCoordinates, coordinatesEntryFromForm, isMapsLink, type Coordinates } from "@/lib/geo";
 import { paidHours } from "@/lib/hours";
 import { WORKER_STATUSES } from "@/lib/worker-status";
 import { FARM_STATUSES } from "@/lib/farm-status";
@@ -102,10 +102,10 @@ export async function POST(req:Request){
       resources.updateFarm(user.id,positiveId.parse(form.get("farmId")),farmInput());
     }else if(action==="plantationFieldCreate"){
       if(user.role!=="ADMIN")throw new Error("אין הרשאה");
-      warning=(await resources.createField(user.id,fieldInput())).warning;
+      warning=(await resources.createField(user.id,fieldInput(),coordinatesEntryFromForm(form))).warning;
     }else if(action==="plantationFieldUpdate"){
       if(user.role!=="ADMIN")throw new Error("אין הרשאה");
-      warning=(await resources.updateField(user.id,positiveId.parse(form.get("fieldId")),fieldInput())).warning;
+      warning=(await resources.updateField(user.id,positiveId.parse(form.get("fieldId")),fieldInput(),coordinatesEntryFromForm(form))).warning;
     }else if(action==="vehicleCreate"){
       if(user.role!=="ADMIN")throw new Error("אין הרשאה");
       resources.createVehicle(user.id,vehicleInput());
@@ -119,7 +119,7 @@ export async function POST(req:Request){
       const sleepingOptions=optionNames.map((name,i)=>({id:optionIds[i]??"",name,description:optionDescriptions[i]??"",costPerDay:optionCosts[i],guestPublished:published![i]??"0",guestDescription:guestDescriptions![i]??"",guestPrice:guestPrices![i]??"",guestUnits:guestUnits![i]??"",guestMaxPeople:guestMaxPeople![i]??"",guestSecondNightFree:guestFreeNights![i]??"1"}));
       const location=String(form.get("location")??"").trim();
       const previous=villageId===null?undefined:database.prepare("SELECT location,latitude,longitude FROM villages WHERE id=?").get(villageId) as StoredLocation|undefined;
-      const coordinates=user.role==="ADMIN"?await locationCoordinates(previous,location):null;warning=locationWarning(location,coordinates);
+      const coordinates=user.role==="ADMIN"?await chooseCoordinates(previous,location,coordinatesEntryFromForm(form)):null;warning=locationWarning(location,coordinates);
       new VillageService(database).save(user.id,villageId,{name:form.get("name"),description:form.get("description")??"",location,sleepingOptions,availableMonths:form.getAll("months")},coordinates);
     }else if(action==="bookingConfirm"||action==="bookingCancel"){
       if(user.role!=="ADMIN")throw new Error("אין הרשאה");

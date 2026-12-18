@@ -18,12 +18,19 @@ export function LocationValue({ location, latitude, longitude }: { location: str
   );
 }
 
-/** Read-only display of the coordinates resolved from the location's map link. */
+/**
+ * The coordinates, filled in from the location's map link on save, or typed by hand (they then win over the link).
+ * The hidden original tells the server whether the box was changed; see chooseCoordinates.
+ */
 export function CoordinatesField({ latitude, longitude }: { latitude: number | null; longitude: number | null }) {
   const coordinates = formatCoordinates(latitude, longitude);
   return (
-    <div className="field"><label>קואורדינטות
-      <input className="input" readOnly dir="ltr" value={coordinates} placeholder="יחושבו אוטומטית מקישור גוגל מפות בשמירה" />
-    </label></div>
+    <div className="field field-stack">
+      <label>קואורדינטות
+        <input className="input" name="coordinates" dir="ltr" autoComplete="off" maxLength={300} defaultValue={coordinates} placeholder="32.0853, 34.7818" />
+      </label>
+      <input type="hidden" name="coordinatesOriginal" value={coordinates} />
+      <p className="muted field-hint">מחושבות מקישור גוגל מפות בשמירה. אפשר גם להדביק ידנית: לחיצה ארוכה על הנקודה בגוגל מפות מציגה אותן למעלה. קואורדינטות שהוזנו גוברות על הקישור; ריקון השדה מחשב מחדש מהקישור.</p>
+    </div>
   );
 }

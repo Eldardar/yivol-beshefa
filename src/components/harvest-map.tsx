@@ -170,7 +170,7 @@ export function HarvestMap({ fields, villages }: { fields: MapField[]; villages:
           return (
             <section key={kind} className="harvest-map-list-section">
               <h2><span className="harvest-map-swatch" style={{ background: KINDS[kind].color }} aria-hidden="true" />{KINDS[kind].label}</h2>
-              {items.length === 0 && <p className="muted">{KINDS[kind].empty}. מוסיפים קישור גוגל מפות בעמוד <Link href={KINDS[kind].editHref}>{KINDS[kind].editLabel}</Link>.</p>}
+              {items.length === 0 && <p className="muted">{KINDS[kind].empty}. מוסיפים קישור גוגל מפות או קואורדינטות בעמוד <Link href={KINDS[kind].editHref}>{KINDS[kind].editLabel}</Link>.</p>}
               <ul>
                 {items.map(p => (
                   <li key={p.key}>

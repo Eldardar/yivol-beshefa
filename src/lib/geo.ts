@@ -97,3 +97,41 @@ export async function locationCoordinates(previous: StoredLocation | undefined, 
   }
   return trimmed ? resolveMapsLink(trimmed) : null;
 }
+
+// Israel's latitudes and longitudes don't overlap, so a pair typed in the wrong order can be put right
+const inIsraelLatitudes = (n: number) => n >= 29 && n <= 34;
+const inIsraelLongitudes = (n: number) => n > 34 && n <= 36;
+
+/** Reads coordinates typed by hand, as Google Maps shows them on a long press ("32.123456, 34.876543"). */
+export function parseTypedCoordinates(text: string): Coordinates | null {
+  const clean = text.replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069°]/g, "").trim();
+  const match = clean.match(/^(-?\d+(?:\.\d+)?)\s*[,،;\s]\s*(-?\d+(?:\.\d+)?)$/);
+  if (!match) return parseMapsCoordinates(clean);
+  const [a, b] = [Number(match[1]), Number(match[2])];
+  return inIsraelLongitudes(a) && inIsraelLatitudes(b) ? valid(b, a) : valid(a, b);
+}
+
+export const INVALID_COORDINATES = "קואורדינטות לא תקינות. יש להזין רוחב ואורך, למשל 32.0853, 34.7818";
+
+/** What the coordinates box on a form held: what was typed, and what it showed when the form opened. */
+export type CoordinatesEntry = { typed: string; original: string };
+
+/**
+ * Coordinates typed into the form win over the link. A box left as it was keeps the earlier rule (stored
+ * coordinates while the location is unchanged, otherwise the link's); an emptied box recalculates from the link.
+ */
+export async function chooseCoordinates(previous: StoredLocation | undefined, location: string, entry?: CoordinatesEntry): Promise<Coordinates | null> {
+  const typed = entry?.typed.trim() ?? "";
+  if (!entry || typed === entry.original.trim()) return locationCoordinates(previous, location);
+  if (!typed) return location.trim() ? resolveMapsLink(location.trim()) : null;
+  const coordinates = parseTypedCoordinates(typed);
+  if (!coordinates) throw new Error(INVALID_COORDINATES);
+  return coordinates;
+}
+
+export function coordinatesEntryFromForm(form: FormData): CoordinatesEntry | undefined {
+  const typed = form.get("coordinates");
+  if (typeof typed !== "string") return undefined;
+  const original = form.get("coordinatesOriginal");
+  return { typed, original: typeof original === "string" ? original : "" };
+}
