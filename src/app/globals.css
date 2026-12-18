@@ -1792,3 +1792,24 @@ button.bottom-nav-link { border: 0; background: transparent; }
 /* הגדרות סביבה: הוספת קטגוריית הוצאה */
 .category-add { display: flex; gap: var(--space-2); align-items: center; }
 .category-add .input { flex: 1; min-width: 0; }
+
+/* ==========================================================================
+   Harvest map — /admin/harvest-map
+   ========================================================================== */
+.harvest-map-layout { display: grid; gap: var(--space-4); grid-template-columns: minmax(0, 1fr) 18rem; align-items: start; }
+@media (max-width: 899px) { .harvest-map-layout { grid-template-columns: minmax(0, 1fr); } }
+.harvest-map-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.harvest-map-filter { display: flex; align-items: center; gap: var(--space-2); font-weight: 600; white-space: nowrap; }
+.harvest-map-filter .input { min-width: 9rem; }
+.harvest-map { height: min(72vh, 44rem); min-height: 22rem; border-radius: var(--radius-md); overflow: hidden; border: 1px solid var(--color-border); z-index: 0; }
+/* The map itself stays left-to-right: east is on the right on any map */
+.harvest-map.leaflet-container { direction: ltr; font: inherit; }
+.harvest-map-popup { display: grid; gap: 2px; min-width: 9rem; text-align: right; }
+.harvest-map-popup a { margin-top: var(--space-1); font-weight: 700; }
+.harvest-map-list { max-height: min(80vh, 48rem); overflow-y: auto; }
+.harvest-map-list ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.harvest-map-list button { width: 100%; display: grid; gap: 2px; text-align: start; padding: var(--space-2) var(--space-3); border: 1px solid transparent; border-radius: var(--radius-md); background: none; cursor: pointer; font: inherit; color: inherit; }
+.harvest-map-list button:hover, .harvest-map-list button:focus-visible { background: var(--brand-cream-100); }
+.harvest-map-list button[aria-pressed="true"] { border-color: var(--brand-forest-600); background: var(--brand-olive-100); }
+.harvest-map-list span, .harvest-map-missing span { font-size: 0.875rem; }
+.harvest-map-missing li { padding: var(--space-1) var(--space-3); }

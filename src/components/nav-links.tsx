@@ -3,7 +3,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import type { ComponentType } from "react";
-import { HomeIcon, CalendarIcon, CalendarDaysIcon, ClipboardListIcon, HistoryIcon, UsersIcon, SproutIcon, TruckIcon, BarChartIcon, ChevronDownIcon, HouseIcon, TentIcon, KeyIcon, DollarIcon, ShoppingBagIcon, CameraIcon, BookOpenIcon, BellIcon, TrendingUpIcon, TrendingDownIcon, ScaleIcon, ReceiptIcon } from "./icons";
+import { HomeIcon, CalendarIcon, CalendarDaysIcon, ClipboardListIcon, HistoryIcon, UsersIcon, SproutIcon, TruckIcon, BarChartIcon, ChevronDownIcon, HouseIcon, TentIcon, KeyIcon, DollarIcon, ShoppingBagIcon, CameraIcon, BookOpenIcon, BellIcon, TrendingUpIcon, TrendingDownIcon, ScaleIcon, ReceiptIcon, MapPinIcon } from "./icons";
 
 export type NavChild = { href: string; label: string; icon: ComponentType<{ size?: number; className?: string }> };
 export type NavItem = { href: string; label: string; icon: ComponentType<{ size?: number; className?: string }>; children?: NavChild[] };
@@ -35,7 +35,15 @@ const PICKER_NAV: NavItem[] = [
 
 const ADMIN_NAV: NavItem[] = [
   { href: "/admin/users", label: "עובדים", icon: UsersIcon },
-  { href: "/admin/resources", label: "חקלאים", icon: SproutIcon },
+  {
+    href: "/admin/resources",
+    label: "חקלאים",
+    icon: SproutIcon,
+    children: [
+      { href: "/admin/resources", label: "ניהול חקלאים", icon: SproutIcon },
+      { href: "/admin/harvest-map", label: "מפת הקטיף", icon: MapPinIcon },
+    ],
+  },
   { href: "/calendar", label: "לוח חודשי", icon: CalendarDaysIcon },
   {
     href: "/admin/shifts",
