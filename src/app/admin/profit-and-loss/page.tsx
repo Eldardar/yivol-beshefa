@@ -15,7 +15,7 @@ export const dynamic = "force-dynamic";
 export default async function ProfitAndLossPage({ searchParams }: { searchParams: Promise<{ view?: string; y?: string; m?: string; from?: string; to?: string }> }) {
   const user = await requireAdmin();
   const today = jerusalemDate();
-  const period = resolvePeriod(await searchParams, today);
+  const period = resolvePeriod(await searchParams, today, { defaultView: "month" });
   const income = new IncomeService(db());
   const expenses = new ExpenseService(db());
   const payroll = new PayrollService(db());

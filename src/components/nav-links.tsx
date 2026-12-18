@@ -3,7 +3,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import type { ComponentType } from "react";
-import { HomeIcon, CalendarIcon, CalendarDaysIcon, ClipboardListIcon, HistoryIcon, UsersIcon, SproutIcon, TruckIcon, BarChartIcon, ChevronDownIcon, HouseIcon, TentIcon, KeyIcon, DollarIcon, ShoppingBagIcon, CameraIcon, BookOpenIcon, BellIcon, TrendingUpIcon, TrendingDownIcon, ScaleIcon } from "./icons";
+import { HomeIcon, CalendarIcon, CalendarDaysIcon, ClipboardListIcon, HistoryIcon, UsersIcon, SproutIcon, TruckIcon, BarChartIcon, ChevronDownIcon, HouseIcon, TentIcon, KeyIcon, DollarIcon, ShoppingBagIcon, CameraIcon, BookOpenIcon, BellIcon, TrendingUpIcon, TrendingDownIcon, ScaleIcon, ReceiptIcon } from "./icons";
 
 export type NavChild = { href: string; label: string; icon: ComponentType<{ size?: number; className?: string }> };
 export type NavItem = { href: string; label: string; icon: ComponentType<{ size?: number; className?: string }>; children?: NavChild[] };
@@ -66,6 +66,7 @@ const ADMIN_NAV: NavItem[] = [
       { href: "/admin/income", label: "הכנסות", icon: TrendingUpIcon },
       { href: "/admin/expenses", label: "הוצאות", icon: TrendingDownIcon },
       { href: "/admin/profit-and-loss", label: "דוח רווח והפסד", icon: ScaleIcon },
+      { href: "/admin/payslips", label: "תלושי שכר", icon: ReceiptIcon },
     ],
   },
   {

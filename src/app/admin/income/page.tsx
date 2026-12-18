@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 
 export default async function Income({ searchParams }: { searchParams: Promise<{ view?: string; y?: string; m?: string; from?: string; to?: string }> }) {
   const user = await requireAdmin();
-  const period = resolvePeriod(await searchParams, jerusalemDate());
+  const period = resolvePeriod(await searchParams, jerusalemDate(), { defaultView: "month" });
   const shifts = new IncomeService(db()).list(period.range);
 
   return (
