@@ -1824,3 +1824,9 @@ button.bottom-nav-link { border: 0; background: transparent; }
 .report-preview-frame { width: 100%; height: min(70vh, 760px); border: 1px solid var(--color-border); border-radius: var(--radius-sm, 6px); background: #fff; transition: opacity 0.15s ease; }
 .report-preview-frame.is-loading { opacity: 0.55; }
 .report-preview-links { margin: 0; }
+.harvest-map-legend { display: flex; flex-wrap: wrap; gap: var(--space-4); }
+.harvest-map-legend label { display: inline-flex; align-items: center; gap: var(--space-2); font-weight: 600; cursor: pointer; white-space: nowrap; }
+.harvest-map-swatch { display: inline-block; width: 0.75rem; height: 0.75rem; border-radius: 50%; border: 2px solid var(--brand-cream-50); box-shadow: 0 0 0 1px var(--color-border); flex: none; }
+.harvest-map-list h2 { display: flex; align-items: center; gap: var(--space-2); }
+.harvest-map-list-section { display: grid; gap: var(--space-2); }
+.harvest-map-list-section + .harvest-map-list-section { margin-top: var(--space-3); }
