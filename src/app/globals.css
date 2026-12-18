@@ -1813,3 +1813,5 @@ button.bottom-nav-link { border: 0; background: transparent; }
 .harvest-map-list button[aria-pressed="true"] { border-color: var(--brand-forest-600); background: var(--brand-olive-100); }
 .harvest-map-list span, .harvest-map-missing span { font-size: 0.875rem; }
 .harvest-map-missing li { padding: var(--space-1) var(--space-3); }
+.settings-tab-panel { margin-top: var(--space-4); }
+.settings-section[open] > summary { margin-bottom: var(--space-3); }
