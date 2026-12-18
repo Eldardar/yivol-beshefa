@@ -14,7 +14,7 @@ import { ChevronDownIcon } from "./icons";
 import { DeleteRecordButton } from "./delete-record-button";
 import type { Unit } from "@/lib/units";
 
-export type FarmRow = { id: number; name: string; contact_person: string; phone: string; address: string; navigation_link: string | null; notes: string; active: number; farm_category: FarmCategory };
+export type FarmRow = { id: number; name: string; contact_person: string; phone: string; address: string; navigation_link: string | null; notes: string; email: string; active: number; farm_category: FarmCategory };
 export type PlantationFieldRow = { id: number; farm_id: number; name: string; fruit_type: string; fruit_subtype: string; size: number | null; location: string; latitude: number | null; longitude: number | null; details: string; active: number; company_rates: Partial<Record<Unit, number>> };
 export type PlantationFieldsByFarm = Record<number, PlantationFieldRow[]>;
 

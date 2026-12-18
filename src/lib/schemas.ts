@@ -77,7 +77,18 @@ const resultLineSchema = z.object({ unit: unitSchema, result: z.coerce.number().
 const workerGoalLineSchema = z.object({ unit: unitSchema, goal: z.coerce.number().finite().positive().max(1_000_000) }).strict();
 export const workerGoalSchema = z.array(workerGoalLineSchema).min(1).refine((items) => new Set(items.map((x) => x.unit)).size === items.length, "כל יחידת מידה יכולה להופיע פעם אחת ביעד האישי");
 export const shiftResultSchema = z.array(resultLineSchema).min(1).refine((items) => new Set(items.map((x) => x.unit)).size === items.length, "כל יחידת מידה יכולה להופיע פעם אחת בתוצאה");
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const timeSchema = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "שעה אינה תקינה");
+
+// מה שהמנהל מזין בסיום המשמרת מעבר לתוצאה: שעות בפועל, הערות, ושליחת דוח סיכום לחקלאי (לכתובות שנבחרו)
+export const shiftFinishSchema = z.object({
+  actualStartTime: timeSchema,
+  actualEndTime: timeSchema,
+  notes: z.string().trim().max(2000).default(""),
+  sendReport: z.boolean().default(false),
+  reportEmails: z.array(z.string().trim().toLowerCase().max(254).regex(EMAIL_PATTERN, "כתובת דוא״ל לא תקינה")).max(10, "ניתן לשלוח עד 10 כתובות").transform((items) => [...new Set(items)]).default([])
+}).strict().refine((v) => !v.sendReport || v.reportEmails.length > 0, "יש להזין לפחות כתובת דוא״ל אחת לשליחת הדוח");
+export type ShiftFinish = z.output<typeof shiftFinishSchema>;
 
 export const shiftReportSchema = z.object({
   teamLeaderDetails: z.string().trim().max(2000)
@@ -105,7 +116,7 @@ export const shiftSchema = z.object({
 
 export type ShiftInput = z.input<typeof shiftSchema>;
 
-export const farmSchema=z.object({name:text(150),contactPerson:text(150),phone:text(30),address:text(300),navigationUrl:z.union([z.literal(""),z.string().url().refine(v=>/^https?:/.test(v))]).default(""),notes:z.string().trim().max(2000).default("")}).strict();
+export const farmSchema=z.object({name:text(150),contactPerson:text(150),phone:text(30),address:text(300),navigationUrl:z.union([z.literal(""),z.string().url().refine(v=>/^https?:/.test(v))]).default(""),notes:z.string().trim().max(2000).default(""),email:z.string().trim().toLowerCase().max(254).refine(v=>v===""||EMAIL_PATTERN.test(v),"כתובת דוא״ל לא תקינה").default("")}).strict();
 export const plantationFieldSchema=z.object({farmId:id,name:text(150),fruitType:text(150),fruitSubtype:text(150),size:z.union([z.literal(""),z.coerce.number().positive()]).optional().default("").transform(v=>v===""?null:v),location:z.string().trim().max(300).default(""),details:z.string().trim().max(2000).default(""),companyRates:z.array(z.object({unit:unitSchema,rateNis:z.coerce.number().finite().positive("הכנסת החברה ליחידה חייבת להיות חיובית")}).strict()).default([]).refine(items=>new Set(items.map(x=>x.unit)).size===items.length,"כל יחידת מידה יכולה להופיע פעם אחת")}).strict();
 export const vehicleSchema=z.object({number:text(50),name:text(150),fuelConsumption:z.union([z.literal(""),z.coerce.number().finite().positive("צריכת הדלק חייבת להיות חיובית").max(1000)]).optional().default("").transform(v=>v===""?null:v),notes:z.string().trim().max(2000).default("")}).strict();
 const priceTierSchema=z.object({aboveQuantity:z.coerce.number().finite().positive("כמות המדרגה חייבת להיות חיובית"),rateNis:z.coerce.number().finite().positive("מחיר המדרגה חייב להיות חיובי"),appliesToAll:z.boolean().default(false)}).strict();

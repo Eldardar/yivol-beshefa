@@ -4,7 +4,8 @@ import nodemailer from "nodemailer";
 const RESEND_ENDPOINT = "https://api.resend.com/emails";
 const DEFAULT_FROM = "יבול בשפע <no-reply@example.com>";
 
-type Message = { to: string; subject: string; text: string; html: string };
+type Attachment = { filename: string; content: Buffer; contentType?: string };
+type Message = { to: string | string[]; subject: string; text: string; html: string; attachments?: Attachment[] };
 
 let transporter: ReturnType<typeof nodemailer.createTransport> | undefined;
 function getTransporter() {
@@ -26,8 +27,15 @@ async function sendViaResend(apiKey: string, message: Message): Promise<void> {
   const res = await fetch(RESEND_ENDPOINT, {
     method: "POST",
     headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ from: fromAddress(), to: [message.to], subject: message.subject, text: message.text, html: message.html }),
-    signal: AbortSignal.timeout(10_000),
+    body: JSON.stringify({
+      from: fromAddress(),
+      to: Array.isArray(message.to) ? message.to : [message.to],
+      subject: message.subject,
+      text: message.text,
+      html: message.html,
+      ...(message.attachments?.length ? { attachments: message.attachments.map(a => ({ filename: a.filename, content: a.content.toString("base64") })) } : {}),
+    }),
+    signal: AbortSignal.timeout(message.attachments?.length ? 30_000 : 10_000),
   });
   if (!res.ok) {
     const detail = await res.text().catch(() => "");

@@ -21,7 +21,7 @@ const unitJson = { type: "string", enum: UNITS };
 const idJson = (description: string) => ({ type: "integer", minimum: 1, description });
 
 // ---------- Farms ----------
-const farmFields = { name: str(150), contact_person: str(150), phone: str(30), address: str(300), navigation_url: str(2000), notes: str(2000) };
+const farmFields = { name: str(150), contact_person: str(150), phone: str(30), address: str(300), navigation_url: str(2000), notes: str(2000), email: str(254) };
 const farmJson = {
   name: { type: "string", description: "שם החקלאי/המשק" },
   contact_person: { type: "string", description: "איש קשר" },
@@ -29,9 +29,10 @@ const farmJson = {
   address: { type: "string" },
   navigation_url: { type: "string", description: "קישור ניווט (http/https), או ריק" },
   notes: { type: "string" },
+  email: { type: "string", description: "דוא״ל החקלאי לדוחות סיכום משמרת, או ריק" },
 };
 type FarmArgs = Partial<Record<keyof typeof farmFields, string>>;
-const farmInput = (a: FarmArgs) => ({ name: a.name, contactPerson: a.contact_person, phone: a.phone, address: a.address, navigationUrl: a.navigation_url ?? "", notes: a.notes ?? "" });
+const farmInput = (a: FarmArgs) => ({ name: a.name, contactPerson: a.contact_person, phone: a.phone, address: a.address, navigationUrl: a.navigation_url ?? "", notes: a.notes ?? "", email: a.email ?? "" });
 
 // ---------- Plantation fields ----------
 const companyRates = z.array(z.object({ unit: z.enum(UNITS), rate_nis: z.number() }).strict()).max(UNITS.length);
@@ -121,7 +122,7 @@ export const writeTools: Tool[] = [
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     run: (input: { include_inactive: boolean }, { db }) => {
       const active = input.include_inactive ? "" : "WHERE active=1";
-      const farms = db.prepare(`SELECT id,name,contact_person contactPerson,phone,address,navigation_link navigationUrl,notes,active FROM farms ${active} ORDER BY name`).all() as Array<{ id: number }>;
+      const farms = db.prepare(`SELECT id,name,contact_person contactPerson,phone,address,navigation_link navigationUrl,notes,email,active FROM farms ${active} ORDER BY name`).all() as Array<{ id: number }>;
       const fields = db.prepare(`SELECT id,name,fruit_type fruitType,fruit_subtype fruitSubtype,size,location,details,active FROM plantation_fields WHERE farm_id=? ${input.include_inactive ? "" : "AND active=1"} ORDER BY name`);
       const rates = db.prepare("SELECT unit,rate_nis rateNis FROM field_company_rates WHERE field_id=? ORDER BY unit");
       return {
@@ -136,7 +137,7 @@ export const writeTools: Tool[] = [
     title: "הוספת חקלאי",
     description: "מוסיף חקלאי (משק) חדש. מחזיר את המזהה.",
     inputSchema: { type: "object", properties: farmJson, required: ["name", "contact_person", "phone", "address"], additionalProperties: false },
-    parse: z.object(farmFields).partial({ navigation_url: true, notes: true }).strict(),
+    parse: z.object(farmFields).partial({ navigation_url: true, notes: true, email: true }).strict(),
     annotations: CREATE,
     run: (a: FarmArgs, { db, actorId }) => ({ farmId: new ResourceService(db).createFarm(actorId, farmInput(a)) }),
   },
@@ -148,7 +149,7 @@ export const writeTools: Tool[] = [
     parse: z.object({ farm_id: id, ...farmFields }).partial().required({ farm_id: true }).strict(),
     annotations: UPDATE,
     run: (a: FarmArgs & { farm_id: number }, { db, actorId }) => {
-      const row = db.prepare("SELECT name,contact_person,phone,address,COALESCE(navigation_link,'') navigation_url,notes FROM farms WHERE id=?").get(a.farm_id) as FarmArgs | undefined;
+      const row = db.prepare("SELECT name,contact_person,phone,address,COALESCE(navigation_link,'') navigation_url,notes,email FROM farms WHERE id=?").get(a.farm_id) as FarmArgs | undefined;
       if (!row) notFound("החקלאי");
       new ResourceService(db).updateFarm(actorId, a.farm_id, farmInput({ ...row, ...defined(a) }));
       return { farmId: a.farm_id, updated: true };

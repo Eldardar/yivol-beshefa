@@ -34,7 +34,7 @@ export class ResourceService {
     const input = farmSchema.parse(raw);
     this.assertAdmin(actorId);
     return this.db.transaction(() => {
-      const id = Number(this.db.prepare("INSERT INTO farms(name,contact_person,phone,address,navigation_link,notes) VALUES(?,?,?,?,?,?)").run(input.name, input.contactPerson, input.phone, input.address, input.navigationUrl || null, input.notes).lastInsertRowid);
+      const id = Number(this.db.prepare("INSERT INTO farms(name,contact_person,phone,address,navigation_link,notes,email) VALUES(?,?,?,?,?,?,?)").run(input.name, input.contactPerson, input.phone, input.address, input.navigationUrl || null, input.notes, input.email).lastInsertRowid);
       this.audit(actorId, "CREATE", "FARM", id);
       return id;
     })();
@@ -44,7 +44,7 @@ export class ResourceService {
     const input = farmSchema.parse(raw);
     this.assertAdmin(actorId);
     this.db.transaction(() => {
-      const result = this.db.prepare("UPDATE farms SET name=?,contact_person=?,phone=?,address=?,navigation_link=?,notes=? WHERE id=?").run(input.name, input.contactPerson, input.phone, input.address, input.navigationUrl || null, input.notes, farmId);
+      const result = this.db.prepare("UPDATE farms SET name=?,contact_person=?,phone=?,address=?,navigation_link=?,notes=?,email=? WHERE id=?").run(input.name, input.contactPerson, input.phone, input.address, input.navigationUrl || null, input.notes, input.email, farmId);
       if (result.changes !== 1) throw new Error("החקלאי לא נמצא");
       this.audit(actorId, "UPDATE", "FARM", farmId);
     })();

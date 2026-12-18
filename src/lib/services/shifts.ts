@@ -11,7 +11,7 @@ export class ShiftService{
  constructor(private readonly db:Database.Database){}
  private reportUnits(shiftId:number):Unit[]{return (this.db.prepare("SELECT unit FROM shift_goal_units WHERE shift_id=?").all(shiftId) as Array<{unit:Unit}>).map(g=>g.unit);}
  private actor(actorId:number){return this.db.prepare("SELECT id,role,active FROM users WHERE id=?").get(actorId) as {id:number;role:string;active:number}|undefined;}
- transition(actorId:number,shiftId:number,target:"DRAFT"|"PUBLISHED"|"COMPLETED"|"CANCELLED",options?:{allowLeaderConflict?:boolean;results?:Array<{unit:Unit;result:number}>}):string[]{
+ transition(actorId:number,shiftId:number,target:"DRAFT"|"PUBLISHED"|"COMPLETED"|"CANCELLED",options?:{allowLeaderConflict?:boolean;results?:Array<{unit:Unit;result:number}>;finish?:{actualStartTime:string;actualEndTime:string;notes:string}}):string[]{
   const actor=this.actor(actorId);if(!actor?.active||actor.role!=="ADMIN")throw new Error("אין הרשאה");
   let pushItems:Array<{userId:number;title:string;body:string;url?:string}>=[];
   let whatsappItems:Array<{to:string;title:string;body:string}>=[];
@@ -34,6 +34,8 @@ export class ShiftService{
    if(target==="COMPLETED"){
     const updateActual=this.db.prepare("UPDATE shift_goals SET actual=? WHERE shift_id=? AND unit=?");
     for(const r of options!.results!)updateActual.run(r.result,shiftId,r.unit);
+    const finish=options?.finish;
+    if(finish)this.db.prepare("UPDATE shifts SET actual_start_time=?,actual_end_time=?,completion_notes=? WHERE id=?").run(finish.actualStartTime,finish.actualEndTime,finish.notes,shiftId);
    }
    let title:string|undefined;
    if(target==="PUBLISHED")title="שיבוץ למשמרת";else if(target==="CANCELLED")title="משמרת בוטלה";else if(shift.status==="PUBLISHED"&&target==="DRAFT")title="פרסום המשמרת נמשך";

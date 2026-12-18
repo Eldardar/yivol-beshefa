@@ -14,10 +14,11 @@ import { AdminEventService } from "@/lib/services/admin-events";
 import { ShiftService } from "@/lib/services/shifts";
 import { SignupService } from "@/lib/services/signup";
 import { pushToUsers } from "@/lib/push";
-import { sendAccountApprovedEmail } from "@/lib/email";
-import { shiftReportSchema, shiftResultSchema, shiftSchema, unitSchema, workerGoalSchema, workerHoursSchema } from "@/lib/schemas";
+import { sendAccountApprovedEmail, sendEmail } from "@/lib/email";
+import { renderShiftReportPdf, shiftReportData, shiftReportFileName } from "@/lib/shift-report";
+import { shiftFinishSchema, shiftReportSchema, shiftResultSchema, shiftSchema, unitSchema, workerGoalSchema, workerHoursSchema } from "@/lib/schemas";
 import { UNITS, type Unit } from "@/lib/units";
-import { requestBodyIssue, requestUrl } from "@/lib/http";
+import { escapeHtml, requestBodyIssue, requestUrl } from "@/lib/http";
 import { isMapsLink, locationCoordinates, type Coordinates } from "@/lib/geo";
 import { paidHours } from "@/lib/hours";
 import { WORKER_STATUSES } from "@/lib/worker-status";
@@ -26,6 +27,26 @@ import { setFarmStatus } from "@/lib/services/farm-status";
 import { ResourceService, UNRESOLVED_LOCATION_WARNING } from "@/lib/services/resources";
 
 export const runtime="nodejs";
+
+// שליחת דוח הסיכום לחקלאי אחרי שהמשמרת נסגרה. כשל בשליחה לא מבטל את הסגירה — מוחזר כאזהרה.
+async function sendShiftReport(database:ReturnType<typeof db>,shiftId:number,finish:{actualStartTime:string;actualEndTime:string;notes:string;reportEmails:string[]},results:Array<{unit:Unit;result:number}>):Promise<string>{
+  try{
+    const data=shiftReportData(database,shiftId,{actualStartTime:finish.actualStartTime,actualEndTime:finish.actualEndTime,notes:finish.notes,results});
+    const pdf=await renderShiftReportPdf(data);
+    const sent=await sendEmail({
+      to:finish.reportEmails,
+      subject:`דוח סיכום משמרת — ${data.farmName} — ${data.date.split("-").reverse().join("/")}`,
+      text:`שלום,\n\nמצורף דוח הסיכום של המשמרת מתאריך ${data.date.split("-").reverse().join("/")} בחלקה ${data.fieldName}.\n\nבברכה,\nיבול בשפע`,
+      html:`<div dir="rtl"><p>שלום,</p><p>מצורף דוח הסיכום של המשמרת מתאריך ${data.date.split("-").reverse().join("/")} בחלקה ${escapeHtml(data.fieldName)}.</p><p>בברכה,<br>יבול בשפע</p></div>`,
+      attachments:[{filename:shiftReportFileName(data),content:pdf,contentType:"application/pdf"}],
+    });
+    if(!sent){console.log(`[dev] לא הוגדר שירות דוא״ל; דוח סיכום משמרת ${shiftId} לא נשלח אל ${finish.reportEmails.join(", ")}`);return "המשמרת נסגרה, אך לא הוגדר שירות דוא״ל ולכן הדוח לא נשלח";}
+    return "";
+  }catch(error){
+    console.error("shift report email failed",error);
+    return "המשמרת נסגרה, אך שליחת הדוח לחקלאי נכשלה";
+  }
+}
 const positiveId=z.coerce.number().int().positive();
 type StoredLocation={location:string;latitude:number|null;longitude:number|null};
 const activeSchema=z.enum(["0","1"]);
@@ -70,7 +91,7 @@ export async function POST(req:Request){
   let warning="";let sent=-1;try{
     auth.assertCsrf(token,csrf);
     const resources=new ResourceService(database);
-    const farmInput=()=>({name:form.get("name"),contactPerson:form.get("contact"),phone:form.get("phone"),address:form.get("address"),navigationUrl:form.get("navigation")??"",notes:form.get("notes")??""});
+    const farmInput=()=>({name:form.get("name"),contactPerson:form.get("contact"),phone:form.get("phone"),address:form.get("address"),navigationUrl:form.get("navigation")??"",notes:form.get("notes")??"",email:form.get("email")??""});
     const fieldInput=()=>({farmId:form.get("farmId"),name:form.get("name"),fruitType:form.get("fruitType"),fruitSubtype:form.get("fruitSubtype"),size:form.get("size")??"",location:form.get("location")??"",details:form.get("details")??"",companyRates:companyRatesFromForm(form)});
     const vehicleInput=()=>({number:form.get("number"),name:form.get("name"),fuelConsumption:form.get("fuelConsumption")??"",notes:form.get("notes")??""});
     if(action==="farmCreate"){
@@ -153,8 +174,12 @@ export async function POST(req:Request){
       const target=z.enum(["DRAFT","PUBLISHED","COMPLETED","CANCELLED"]).parse(form.get("target"));
       const resultUnits=form.getAll("resultUnit");const resultQtys=form.getAll("resultQty");
       const results=target==="COMPLETED"?shiftResultSchema.parse(resultUnits.map((unit,i)=>({unit,result:resultQtys[i]}))):undefined;
-      const options={allowLeaderConflict:form.get("overrideLeaderConflict")==="1",results};
-      warning=new ShiftService(database).transition(user.id,positiveId.parse(form.get("shiftId")),target,options).join(" · ");
+      // שעות בפועל, הערות ודוח לחקלאי — נשלחים מטופס הסיום; בלעדיהם (קליינט ישן) המשמרת נסגרת כמו קודם
+      const finish=target==="COMPLETED"&&form.has("actualStartTime")?shiftFinishSchema.parse({actualStartTime:form.get("actualStartTime"),actualEndTime:form.get("actualEndTime"),notes:form.get("completionNotes")??"",sendReport:form.get("sendReport")==="1",reportEmails:form.getAll("reportEmail")}):undefined;
+      const shiftId=positiveId.parse(form.get("shiftId"));
+      const options={allowLeaderConflict:form.get("overrideLeaderConflict")==="1",results,finish};
+      warning=new ShiftService(database).transition(user.id,shiftId,target,options).join(" · ");
+      if(finish?.sendReport&&results)warning=[warning,await sendShiftReport(database,shiftId,finish,results)].filter(Boolean).join(" · ");
     }else if(action==="quantities"){
       const shiftId=positiveId.parse(form.get("shiftId"));const entries:Array<{userId:number;quantity:number;unit:Unit}>=[];
       const userIds=new Set<string>();for(const key of form.keys()){const match=/^qty_(\d+)$/.exec(key);if(match)userIds.add(match[1]!);}

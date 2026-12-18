@@ -38,7 +38,7 @@ export type ShiftsPageData = {
   personalGoalUnitsByShift: PersonalGoalUnitsByShift;
 };
 
-const SHIFT_SELECT = `SELECT s.id,s.date,s.start_time,s.end_time,s.status,s.notes,pf.farm_id,s.plantation_field_id,s.leader_id,COALESCE(u.name,'ללא') leader,f.name farm,pf.fruit_type,s.team_leader_details,(SELECT COUNT(*) FROM shift_pickers WHERE shift_id=s.id) picker_count
+const SHIFT_SELECT = `SELECT s.id,s.date,s.start_time,s.end_time,s.status,s.notes,pf.farm_id,s.plantation_field_id,s.leader_id,COALESCE(u.name,'ללא') leader,f.name farm,f.email farm_email,pf.fruit_type,s.team_leader_details,s.actual_start_time,s.actual_end_time,s.completion_notes,(SELECT COUNT(*) FROM shift_pickers WHERE shift_id=s.id) picker_count
    FROM shifts s LEFT JOIN users u ON u.id=s.leader_id JOIN plantation_fields pf ON pf.id=s.plantation_field_id JOIN farms f ON f.id=pf.farm_id`;
 
 export function loadShiftsPageData(database: Database.Database, opts: { dateFrom?: string; dateTo?: string; limit?: number } = {}): ShiftsPageData {

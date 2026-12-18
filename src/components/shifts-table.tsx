@@ -13,12 +13,14 @@ import { AssignmentPieChart } from "./assignment-pie-chart";
 import { ChevronDownIcon, TrashIcon, AlertTriangleIcon } from "./icons";
 import { LEADER_CONFLICT_MARKER, type Picker, type FarmOption, type PlantationFieldsByFarm } from "./shift-form";
 import { Modal } from "./modal";
+import { FinishReportPreview } from "./finish-report-preview";
+import { AdminEmailsField } from "./admin-emails-field";
 import { useAction } from "@/lib/use-action";
 import { toast } from "./toaster";
 import { formatMoney } from "@/lib/format";
 import { unitAmount, type UnitPricing, type UnitPricingByField } from "@/lib/pricing";
 
-export type ShiftRow = { id: number; date: string; start_time: string; end_time: string; status: string; notes: string; farm_id: number; plantation_field_id: number; leader_id: number | null; leader: string; farm: string; fruit_type: string; picker_count: number; team_leader_details: string };
+export type ShiftRow = { id: number; date: string; start_time: string; end_time: string; status: string; notes: string; farm_id: number; plantation_field_id: number; leader_id: number | null; leader: string; farm: string; farm_email: string; fruit_type: string; picker_count: number; team_leader_details: string; actual_start_time: string | null; actual_end_time: string | null; completion_notes: string };
 export type UnitInfo = { unit: Unit; goal: number; produced: number | null };
 export type UnitsByShift = Record<number, UnitInfo[]>;
 export type PickerNamesByShift = Record<number, string[]>;
@@ -268,7 +270,7 @@ export function ShiftsTable({
               )}
               {isOpen && (
                 <div className="record-card-details">
-                  <ShiftDetails units={units} pickerNames={pickerNamesByShift[row.id] ?? []} totalPickers={pickers.length} pickerHours={pickerHoursByShift[row.id] ?? []} unitRates={unitRatesByField[row.plantation_field_id] ?? {}} companyRates={companyRatesByField[row.plantation_field_id] ?? {}} vehicles={vehiclesByShift[row.id] ?? []} notes={row.notes} plannedStart={row.start_time} plannedEnd={row.end_time} teamLeaderDetails={row.team_leader_details} completedEditButton={!readOnly && row.status === "COMPLETED" ? <CompletedEditButton row={row} csrf={csrf} pickers={pickers} farms={farms} plantationFieldsByFarm={plantationFieldsByFarm} pickerIdsByShift={pickerIdsByShift} vehicleIdsByShift={vehicleIdsByShift} unitsByShift={unitsByShift} personalGoalUnitsByShift={personalGoalUnitsByShift} /> : undefined} />
+                  <ShiftDetails units={units} pickerNames={pickerNamesByShift[row.id] ?? []} totalPickers={pickers.length} pickerHours={pickerHoursByShift[row.id] ?? []} unitRates={unitRatesByField[row.plantation_field_id] ?? {}} companyRates={companyRatesByField[row.plantation_field_id] ?? {}} vehicles={vehiclesByShift[row.id] ?? []} notes={row.notes} plannedStart={row.start_time} plannedEnd={row.end_time} actualStart={row.actual_start_time} actualEnd={row.actual_end_time} completionNotes={row.completion_notes} teamLeaderDetails={row.team_leader_details} completedEditButton={!readOnly && row.status === "COMPLETED" ? <CompletedEditButton row={row} csrf={csrf} pickers={pickers} farms={farms} plantationFieldsByFarm={plantationFieldsByFarm} pickerIdsByShift={pickerIdsByShift} vehicleIdsByShift={vehicleIdsByShift} unitsByShift={unitsByShift} personalGoalUnitsByShift={personalGoalUnitsByShift} /> : undefined} />
                 </div>
               )}
             </article>
@@ -324,7 +326,7 @@ export function ShiftsTable({
                   {isOpen && (
                     <tr className="worker-expand-row">
                       <td colSpan={8}>
-                        <ShiftDetails units={units} pickerNames={pickerNamesByShift[row.id] ?? []} totalPickers={pickers.length} pickerHours={pickerHoursByShift[row.id] ?? []} unitRates={unitRatesByField[row.plantation_field_id] ?? {}} companyRates={companyRatesByField[row.plantation_field_id] ?? {}} vehicles={vehiclesByShift[row.id] ?? []} notes={row.notes} plannedStart={row.start_time} plannedEnd={row.end_time} teamLeaderDetails={row.team_leader_details} completedEditButton={!readOnly && row.status === "COMPLETED" ? <CompletedEditButton row={row} csrf={csrf} pickers={pickers} farms={farms} plantationFieldsByFarm={plantationFieldsByFarm} pickerIdsByShift={pickerIdsByShift} vehicleIdsByShift={vehicleIdsByShift} unitsByShift={unitsByShift} personalGoalUnitsByShift={personalGoalUnitsByShift} /> : undefined} />
+                        <ShiftDetails units={units} pickerNames={pickerNamesByShift[row.id] ?? []} totalPickers={pickers.length} pickerHours={pickerHoursByShift[row.id] ?? []} unitRates={unitRatesByField[row.plantation_field_id] ?? {}} companyRates={companyRatesByField[row.plantation_field_id] ?? {}} vehicles={vehiclesByShift[row.id] ?? []} notes={row.notes} plannedStart={row.start_time} plannedEnd={row.end_time} actualStart={row.actual_start_time} actualEnd={row.actual_end_time} completionNotes={row.completion_notes} teamLeaderDetails={row.team_leader_details} completedEditButton={!readOnly && row.status === "COMPLETED" ? <CompletedEditButton row={row} csrf={csrf} pickers={pickers} farms={farms} plantationFieldsByFarm={plantationFieldsByFarm} pickerIdsByShift={pickerIdsByShift} vehicleIdsByShift={vehicleIdsByShift} unitsByShift={unitsByShift} personalGoalUnitsByShift={personalGoalUnitsByShift} /> : undefined} />
                       </td>
                     </tr>
                   )}
@@ -383,7 +385,7 @@ function RowActions({
       {row.status === "DRAFT" && <Transition csrf={csrf} id={row.id} target="PUBLISHED" label="פרסום" />}
       {row.status === "PUBLISHED" && (
         <>
-          <CompleteShiftButton csrf={csrf} id={row.id} units={unitsByShift[row.id] ?? []} workerTotals={totalsByUnit(pickerHoursByShift[row.id] ?? [])} />
+          <CompleteShiftButton csrf={csrf} id={row.id} units={unitsByShift[row.id] ?? []} workerTotals={totalsByUnit(pickerHoursByShift[row.id] ?? [])} plannedStart={row.start_time} plannedEnd={row.end_time} farmEmail={row.farm_email} />
           <Transition csrf={csrf} id={row.id} target="DRAFT" label="החזרה לטיוטה" />
         </>
       )}
@@ -434,7 +436,7 @@ function CompletedEditButton({
   );
 }
 
-function ShiftDetails({ units, pickerNames, totalPickers, pickerHours, unitRates, companyRates, vehicles, notes, plannedStart, plannedEnd, teamLeaderDetails, completedEditButton }: { units: UnitInfo[]; pickerNames: string[]; totalPickers: number; pickerHours: Array<{ name: string; startTime: string | null; endTime: string | null; selfReportedAt?: string | null; quantities: Array<{ unit: Unit; quantity: number }> }>; unitRates: Partial<Record<Unit, UnitPricing>>; companyRates: Partial<Record<Unit, number>>; vehicles: Array<{ number: string; name: string }>; notes: string; plannedStart: string; plannedEnd: string; teamLeaderDetails: string; completedEditButton?: React.ReactNode }) {
+function ShiftDetails({ units, pickerNames, totalPickers, pickerHours, unitRates, companyRates, vehicles, notes, plannedStart, plannedEnd, actualStart, actualEnd, completionNotes, teamLeaderDetails, completedEditButton }: { units: UnitInfo[]; pickerNames: string[]; totalPickers: number; pickerHours: Array<{ name: string; startTime: string | null; endTime: string | null; selfReportedAt?: string | null; quantities: Array<{ unit: Unit; quantity: number }> }>; unitRates: Partial<Record<Unit, UnitPricing>>; companyRates: Partial<Record<Unit, number>>; vehicles: Array<{ number: string; name: string }>; notes: string; plannedStart: string; plannedEnd: string; actualStart: string | null; actualEnd: string | null; completionNotes: string; teamLeaderDetails: string; completedEditButton?: React.ReactNode }) {
   return (
     <div className="sub-tables">
       <div className="stack">
@@ -460,6 +462,7 @@ function ShiftDetails({ units, pickerNames, totalPickers, pickerHours, unitRates
       <div className="stack">
         <h3>שעות משמרת</h3>
         <p>מתוכנן: <span dir="ltr" className="ltr-field">{plannedStart}–{plannedEnd}</span></p>
+        {actualStart && actualEnd && <p>בפועל: <span dir="ltr" className="ltr-field">{actualStart}–{actualEnd}</span></p>}
         {pickerHours.length === 0 ? <p className="muted">טרם דווחו שעות בפועל</p> : (
           <div className="table-wrap">
             <table className="table">
@@ -527,6 +530,12 @@ function ShiftDetails({ units, pickerNames, totalPickers, pickerHours, unitRates
           <p>{notes}</p>
         </div>
       )}
+      {completionNotes && (
+        <div className="stack">
+          <h3>הערות סיום משמרת</h3>
+          <p style={{ whiteSpace: "pre-line" }}>{completionNotes}</p>
+        </div>
+      )}
       {completedEditButton && (
         <div className="stack">
           <h3 className="inline-icon-text"><AlertTriangleIcon size={18} className="warn-icon" /><span>עריכת משמרת</span></h3>
@@ -585,14 +594,22 @@ function Transition({ csrf, id, target, label, danger, icon }: { csrf: string; i
   );
 }
 
-function CompleteShiftButton({ csrf, id, units, workerTotals }: { csrf: string; id: number; units: UnitInfo[]; workerTotals: Array<{ unit: Unit; quantity: number }> }) {
+function CompleteShiftButton({ csrf, id, units, workerTotals, plannedStart, plannedEnd, farmEmail }: { csrf: string; id: number; units: UnitInfo[]; workerTotals: Array<{ unit: Unit; quantity: number }>; plannedStart: string; plannedEnd: string; farmEmail: string }) {
   const [open, setOpen] = useState(false);
   const { run, busy } = useAction();
   const [values, setValues] = useState<Record<string, string>>({});
+  const [actualStart, setActualStart] = useState(plannedStart);
+  const [actualEnd, setActualEnd] = useState(plannedEnd);
+  const [notes, setNotes] = useState("");
+  const [sendReport, setSendReport] = useState(false);
   const [error, setError] = useState("");
 
   function openModal() {
     setValues(Object.fromEntries(units.map(u => [u.unit, ""])));
+    setActualStart(plannedStart);
+    setActualEnd(plannedEnd);
+    setNotes("");
+    setSendReport(false);
     setError("");
     setOpen(true);
   }
@@ -601,6 +618,11 @@ function CompleteShiftButton({ csrf, id, units, workerTotals }: { csrf: string; 
     e.preventDefault();
     if (busy) return;
     setError("");
+    const reportEmails = new FormData(e.currentTarget).getAll("reportEmail").map(String);
+    if (sendReport && reportEmails.length === 0) {
+      setError("יש להזין לפחות כתובת דוא״ל אחת לשליחת הדוח לחקלאי");
+      return;
+    }
     const formData = new FormData();
     formData.set("csrf", csrf);
     formData.set("action", "shiftTransition");
@@ -609,6 +631,13 @@ function CompleteShiftButton({ csrf, id, units, workerTotals }: { csrf: string; 
     for (const u of units) {
       formData.append("resultUnit", u.unit);
       formData.append("resultQty", values[u.unit] ?? "");
+    }
+    formData.set("actualStartTime", actualStart);
+    formData.set("actualEndTime", actualEnd);
+    formData.set("completionNotes", notes);
+    if (sendReport) {
+      formData.set("sendReport", "1");
+      for (const email of reportEmails) formData.append("reportEmail", email);
     }
     const result = await run(formData);
     if (result.ok) setOpen(false);
@@ -619,7 +648,7 @@ function CompleteShiftButton({ csrf, id, units, workerTotals }: { csrf: string; 
     <>
       <button type="button" className="btn btn-sm secondary" onClick={openModal}>סיום</button>
       {open && (
-        <Modal title="תוצאה סופית של המשמרת" onClose={() => setOpen(false)}>
+        <Modal title="תוצאה סופית של המשמרת" onClose={() => setOpen(false)} wide={sendReport}>
           <form className="stack" onSubmit={submit}>
             {error && <p className="alert" role="alert">{error}</p>}
             <p>נא להזין את התוצאה הסופית של המשמרת — הכמות שהושגה בפועל — באותן יחידות מידה שנקבעו ביעד.</p>
@@ -647,8 +676,45 @@ function CompleteShiftButton({ csrf, id, units, workerTotals }: { csrf: string; 
                 </Fragment>
               ))}
             </p>
+            <div className="finish-times">
+              <div className="field">
+                <label htmlFor={`actual-start-${id}`}>שעת התחלה בפועל</label>
+                <input className="input" id={`actual-start-${id}`} type="time" required value={actualStart} onChange={e => setActualStart(e.target.value)} />
+              </div>
+              <div className="field">
+                <label htmlFor={`actual-end-${id}`}>שעת סיום בפועל</label>
+                <input className="input" id={`actual-end-${id}`} type="time" required value={actualEnd} onChange={e => setActualEnd(e.target.value)} />
+              </div>
+            </div>
+            <div className="field">
+              <label htmlFor={`finish-notes-${id}`}>הערות</label>
+              <textarea className="input" id={`finish-notes-${id}`} rows={3} maxLength={2000} value={notes} onChange={e => setNotes(e.target.value)} placeholder="יופיעו בדוח הסיכום לחקלאי, אם יישלח" />
+            </div>
+            <label className="checkbox-row">
+              <input type="checkbox" checked={sendReport} onChange={e => setSendReport(e.target.checked)} />
+              <span>שליחת דוח סיכום לחקלאי</span>
+            </label>
+            {sendReport && (
+              <>
+                <details className="status-section report-section" open>
+                  <summary>הדוח שיישלח לחקלאי</summary>
+                  <FinishReportPreview
+                    csrf={csrf}
+                    shiftId={id}
+                    actualStartTime={actualStart}
+                    actualEndTime={actualEnd}
+                    notes={notes}
+                    results={units.map(u => ({ unit: u.unit, result: values[u.unit] ?? "" }))}
+                  />
+                </details>
+                <div className="field">
+                  <span className="field-label">שליחה לכתובות</span>
+                  <AdminEmailsField initial={farmEmail ? [farmEmail] : []} name="reportEmail" max={10} />
+                </div>
+              </>
+            )}
             <div className="actions">
-              <button type="submit" className="btn" disabled={busy}>{busy ? "מבצע…" : "סיום משמרת"}</button>
+              <button type="submit" className="btn" disabled={busy}>{busy ? "מבצע…" : sendReport ? "סיום משמרת ושליחת הדוח" : "סיום משמרת"}</button>
               <button type="button" className="btn secondary" disabled={busy} onClick={() => setOpen(false)}>ביטול</button>
             </div>
           </form>

@@ -1815,3 +1815,12 @@ button.bottom-nav-link { border: 0; background: transparent; }
 .harvest-map-missing li { padding: var(--space-1) var(--space-3); }
 .settings-tab-panel { margin-top: var(--space-4); }
 .settings-section[open] > summary { margin-bottom: var(--space-3); }
+
+/* Finish-shift modal: actual times side by side, and the farmer report preview */
+.finish-times { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); }
+.report-section { border: 1px solid var(--color-border); border-radius: var(--radius-md, 8px); padding: var(--space-3) var(--space-4); }
+.report-section[open] > summary { margin-bottom: var(--space-3); }
+.report-preview { display: grid; gap: var(--space-2); }
+.report-preview-frame { width: 100%; height: min(70vh, 760px); border: 1px solid var(--color-border); border-radius: var(--radius-sm, 6px); background: #fff; transition: opacity 0.15s ease; }
+.report-preview-frame.is-loading { opacity: 0.55; }
+.report-preview-links { margin: 0; }
