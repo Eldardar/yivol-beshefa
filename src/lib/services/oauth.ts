@@ -6,7 +6,9 @@ import type { SessionUser } from "@/lib/services/auth";
 // OAuth 2.1 server for the admin MCP connector (src/app/api/mcp). Public clients only (no client secret), PKCE S256 required.
 // Only admins can authorize, and every request re-checks that the user is still an active admin.
 
-export const MCP_SCOPE = "admin:read";
+// read, add and update. It was "admin:read" when the connector was read-only: tokens of that scope no
+// longer work, so an admin who approved read-only access must approve the wider access again.
+export const MCP_SCOPE = "admin:write";
 export const ACCESS_TOKEN_SECONDS = 60 * 60;
 const REFRESH_TOKEN_MS = 30 * 24 * 60 * 60_000, CODE_MS = 5 * 60_000;
 const MAX_CLIENTS = 500, MAX_REDIRECT_URIS = 5, MAX_NAME = 100;
@@ -126,7 +128,7 @@ export class OAuthService {
     if (!token) throw new OAuthError("invalid_request", "חסר refresh_token");
     return this.db.transaction(() => {
       const row = this.db.prepare("SELECT id,client_id,user_id,scope FROM oauth_tokens WHERE token_hash=? AND kind='REFRESH' AND expires_at>?").get(hashToken(token), new Date().toISOString()) as { id: number; client_id: string; user_id: number; scope: string } | undefined;
-      if (!row || (clientId && clientId !== row.client_id)) throw new OAuthError("invalid_grant", "אסימון הרענון אינו תקין");
+      if (!row || (clientId && clientId !== row.client_id) || row.scope !== MCP_SCOPE) throw new OAuthError("invalid_grant", "אסימון הרענון אינו תקין");
       this.db.prepare("DELETE FROM oauth_tokens WHERE id=?").run(row.id);
       if (!this.activeAdmin(row.user_id)) throw new OAuthError("invalid_grant", "המשתמש אינו מנהל פעיל");
       return this.issueTokens(row.client_id, row.user_id, row.scope);
@@ -138,8 +140,8 @@ export class OAuthService {
     if (!accessToken) return undefined;
     const row = this.db.prepare(
       `SELECT u.id,u.email,u.name,u.role FROM oauth_tokens t JOIN users u ON u.id=t.user_id
-       WHERE t.token_hash=? AND t.kind='ACCESS' AND t.expires_at>? AND u.active=1 AND u.role='ADMIN'`
-    ).get(hashToken(accessToken), new Date(now).toISOString()) as { id: number; email: string; name: string; role: "ADMIN" } | undefined;
+       WHERE t.token_hash=? AND t.kind='ACCESS' AND t.expires_at>? AND t.scope=? AND u.active=1 AND u.role='ADMIN'`
+    ).get(hashToken(accessToken), new Date(now).toISOString(), MCP_SCOPE) as { id: number; email: string; name: string; role: "ADMIN" } | undefined;
     return row && { ...row, mustChangePassword: false };
   }
 

@@ -8,12 +8,16 @@ import { GuestBookingService } from "@/lib/services/guest-bookings";
 import { IncomeService } from "@/lib/services/income";
 import { PayrollService } from "@/lib/services/payroll";
 import { SiteInquiryService } from "@/lib/services/site-inquiries";
+import { writeTools } from "@/lib/mcp/write-tools";
 
-// Read-only tools of the admin MCP connector (src/app/api/mcp). None of them writes, and none returns
-// bank details, national IDs or password data. Amounts are in ILS.
+// Tools of the admin MCP connector (src/app/api/mcp): the read tools below, and the add/update tools in
+// write-tools.ts. No tool deletes or archives anything, and none returns bank details, national IDs or
+// password data. Amounts are in ILS.
 
-export type ToolContext = { db: Database.Database; today: string };
-type Tool = { name: string; title: string; description: string; inputSchema: Record<string, unknown>; parse: z.ZodTypeAny; run: (input: never, ctx: ToolContext) => unknown };
+/** actorId: the admin who approved the connector; writes are made and audited in their name. */
+export type ToolContext = { db: Database.Database; today: string; actorId: number };
+type Annotations = { readOnlyHint: boolean; destructiveHint: boolean; idempotentHint: boolean; openWorldHint: boolean };
+export type Tool = { name: string; title: string; description: string; inputSchema: Record<string, unknown>; parse: z.ZodTypeAny; annotations?: Annotations; run: (input: never, ctx: ToolContext) => unknown };
 
 const ISO = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "YYYY-MM-DD");
 
@@ -41,7 +45,7 @@ const periodInfo = (p: Period) => ({ label: p.label, start: p.range.start ?? nul
 
 const READ_ONLY = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
 
-const tools: Tool[] = [
+const readTools: Tool[] = [
   {
     name: "get_overview",
     title: "סקירה",
@@ -186,30 +190,52 @@ const tools: Tool[] = [
     }),
   },
 ];
+const tools: Tool[] = [...readTools, ...writeTools];
 
 function shiftRows(db: Database.Database, opts: { from: string; toExclusive: string; status?: string; limit: number }) {
   const shifts = db.prepare(
     `SELECT s.id,s.date,s.start_time startTime,s.end_time endTime,s.status,f.name farm,pf.name field,pf.fruit_type fruitType,pf.fruit_subtype fruitSubtype,
-            u.name leader,s.notes
+            s.plantation_field_id plantationFieldId,u.name leader,s.leader_id leaderId,s.notes
      FROM shifts s JOIN plantation_fields pf ON pf.id=s.plantation_field_id JOIN farms f ON f.id=pf.farm_id LEFT JOIN users u ON u.id=s.leader_id
      WHERE s.date>=? AND s.date<? ${opts.status ? "AND s.status=?" : ""}
      ORDER BY s.date,s.start_time,s.id LIMIT ?`
   ).all(...[opts.from, opts.toExclusive, ...(opts.status ? [opts.status] : []), opts.limit]) as Array<{ id: number }>;
-  const pickers = db.prepare("SELECT u.name FROM shift_pickers sp JOIN users u ON u.id=sp.user_id WHERE sp.shift_id=? ORDER BY u.name");
+  const pickers = db.prepare("SELECT u.id,u.name FROM shift_pickers sp JOIN users u ON u.id=sp.user_id WHERE sp.shift_id=? ORDER BY u.name");
+  const vehicles = db.prepare("SELECT vehicle_id FROM shift_vehicles WHERE shift_id=? ORDER BY vehicle_id");
   const goals = db.prepare("SELECT unit,goal,actual FROM shift_goals WHERE shift_id=? ORDER BY id");
-  return shifts.map(shift => ({ ...shift, pickers: (pickers.all(shift.id) as Array<{ name: string }>).map(p => p.name), goals: goals.all(shift.id) }));
+  const goalUnits = db.prepare("SELECT unit FROM shift_goal_units WHERE shift_id=?");
+  return shifts.map(shift => {
+    const team = pickers.all(shift.id) as Array<{ id: number; name: string }>;
+    return {
+      ...shift, pickers: team.map(p => p.name), pickerIds: team.map(p => p.id), vehicleIds: (vehicles.all(shift.id) as Array<{ vehicle_id: number }>).map(v => v.vehicle_id),
+      goals: goals.all(shift.id), personalGoalUnits: (goalUnits.all(shift.id) as Array<{ unit: string }>).map(u => u.unit),
+    };
+  });
 }
 
 export function listTools() {
-  return tools.map(({ name, title, description, inputSchema }) => ({ name, title, description, inputSchema, annotations: { title, ...READ_ONLY } }));
+  return tools.map(({ name, title, description, inputSchema, annotations }) => ({ name, title, description, inputSchema, annotations: { title, ...(annotations ?? READ_ONLY) } }));
 }
 
+/** Bad arguments: reported to the client as a tool error with the message. */
 export class ToolInputError extends Error {}
+/** A write the business rules refused (validation, not found, conflict…): reported as a tool error with the message. */
+export class ToolRefusedError extends Error {}
 
-export function callTool(name: string, args: unknown, ctx: ToolContext): unknown {
+const issues = (error: z.ZodError) => error.issues.map(i => `${i.path.join(".") || "input"}: ${i.message}`).join("; ");
+
+export async function callTool(name: string, args: unknown, ctx: ToolContext): Promise<unknown> {
   const tool = tools.find(t => t.name === name);
   if (!tool) throw new ToolInputError(`Unknown tool: ${name}`);
   const parsed = tool.parse.safeParse(args ?? {});
-  if (!parsed.success) throw new ToolInputError(parsed.error.issues.map(i => `${i.path.join(".") || "input"}: ${i.message}`).join("; "));
-  return tool.run(parsed.data as never, ctx);
+  if (!parsed.success) throw new ToolInputError(issues(parsed.error));
+  try {
+    return await tool.run(parsed.data as never, ctx);
+  } catch (error) {
+    if (tool.annotations?.readOnlyHint !== false) throw error;
+    // The services throw plain Errors with Hebrew messages meant for the admin; database errors stay generic.
+    if (error instanceof z.ZodError) throw new ToolRefusedError(issues(error));
+    if (error instanceof Error && error.constructor === Error) throw new ToolRefusedError(error.message);
+    throw error;
+  }
 }

@@ -47,10 +47,10 @@ export default async function Authorize({ searchParams }: { searchParams: Promis
       <form action="/api/oauth/authorize" method="post" className="stack">
         <h1>חיבור {request.client.name}</h1>
         <p>
-          <strong>{request.client.name}</strong> מבקש גישת <strong>קריאה בלבד</strong> לנתוני הניהול, בשם {user.name}:
+          <strong>{request.client.name}</strong> מבקש גישה <strong>לקריאה, הוספה ועדכון</strong> (ללא מחיקה) של נתוני הניהול, בשם {user.name}:
           דוח רווח והפסד, הכנסות, הוצאות, משמרות, עובדים, הרשמות ממתינות, הזמנות אורחים ופניות מהאתר.
         </p>
-        <p className="muted">המחבר אינו יכול לשנות, למחוק או לשלוח דבר. פרטי בנק ותעודות זהות אינם נחשפים. החלפת סיסמה מנתקת את החיבור.</p>
+        <p className="muted">המחבר יכול להוסיף ולעדכן חקלאים, חלקות, רכבים, קוטפים, משמרות (כטיוטה) והוצאות, בשמך וברישום ביומן. הוא אינו יכול למחוק, להעביר לארכיון, לבטל, לפרסם או לשלוח דבר. סיסמאות, פרטי בנק ותעודות זהות אינם נחשפים. החלפת סיסמה מנתקת את החיבור.</p>
         <p className="muted">לאחר האישור תועברו אל <span dir="ltr">{host}</span>.</p>
         <input type="hidden" name="csrf" value={csrf} />
         {[...params].map(([key, value]) => <input key={key} type="hidden" name={key} value={value} />)}

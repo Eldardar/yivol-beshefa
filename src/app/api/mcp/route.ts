@@ -9,7 +9,7 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 const MAX_BODY = 64_000;
 
-/** Read-only admin MCP endpoint (Streamable HTTP, stateless, JSON responses). Requires an OAuth access token of an active admin. */
+/** Admin MCP endpoint (read, add and update; no deletes) (Streamable HTTP, stateless, JSON responses). Requires an OAuth access token of an active admin. */
 export async function POST(req: Request) {
   // Browsers send Origin; a page on another site must not reach this endpoint (DNS rebinding). Server-to-server calls send none.
   if (req.headers.get("origin") && !isSameSite(req)) return json({ error: "forbidden" }, 403);
@@ -25,7 +25,7 @@ export async function POST(req: Request) {
   let message: unknown;
   try { message = JSON.parse(text); } catch { return json({ jsonrpc: "2.0", id: null, error: { code: -32700, message: "Parse error" } }, 400); }
   if (Array.isArray(message)) return json({ jsonrpc: "2.0", id: null, error: { code: -32600, message: "Batches are not supported" } }, 400);
-  const reply = handleMcpMessage(message, { db: db(), today: jerusalemDate() });
+  const reply = await handleMcpMessage(message, { db: db(), today: jerusalemDate(), actorId: user.id });
   return reply ? json(reply) : new Response(null, { status: 202 });
 }
 

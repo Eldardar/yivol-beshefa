@@ -66,7 +66,7 @@ describe("OAuth למחבר הניהול", () => {
     expect(() => service.exchangeCode(new URLSearchParams({ code: second, code_verifier: VERIFIER, redirect_uri: "https://claude.com/other" }))).toThrow("כתובת החזרה");
     expect(() => service.parseAuthorize(authorizeParams(client.id, { code_challenge_method: "plain" }))).toThrow("PKCE");
     expect(() => service.parseAuthorize(authorizeParams(client.id, { redirect_uri: "https://claude.com/api/mcp/auth_callback" }))).toThrow("כתובת החזרה");
-    expect(() => service.parseAuthorize(authorizeParams(client.id, { scope: "admin:write" }))).toThrow("הרשאה");
+    expect(() => service.parseAuthorize(authorizeParams(client.id, { scope: "admin:delete" }))).toThrow("הרשאה");
   });
 
   it("רק מנהל יכול לאשר", () => {
@@ -96,6 +96,14 @@ describe("OAuth למחבר הניהול", () => {
     expect(() => service.refresh(new URLSearchParams({ refresh_token: tokens.refresh_token }))).toThrow("אינו מנהל פעיל");
   });
 
+  it("אסימונים מהתקופה של קריאה בלבד (admin:read) נדחים, כדי שהמנהל יאשר שוב", () => {
+    const service = new OAuthService(db);
+    const { tokens } = connect(service);
+    db.prepare("UPDATE oauth_tokens SET scope='admin:read'").run();
+    expect(service.authenticate(tokens.access_token)).toBeUndefined();
+    expect(() => service.refresh(new URLSearchParams({ refresh_token: tokens.refresh_token }))).toThrow(OAuthError);
+  });
+
   it("אסימון שפג תוקפו נדחה", () => {
     const service = new OAuthService(db);
     const { tokens } = connect(service);
@@ -103,10 +111,12 @@ describe("OAuth למחבר הניהול", () => {
   });
 });
 
-describe("שרת MCP לקריאה בלבד", () => {
-  const ctx = () => ({ db, today: "2026-08-15" });
-  const call = (name: string, args: unknown = {}) => handleMcpMessage({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name, arguments: args } }, ctx()) as { result: { content: Array<{ text: string }>; isError: boolean } };
-  const output = (name: string, args: unknown = {}) => { const r = call(name, args); expect(r.result.isError).toBe(false); return JSON.parse(r.result.content[0]!.text) as Record<string, unknown>; };
+describe("שרת MCP", () => {
+  const ctx = () => ({ db, today: "2026-08-15", actorId: adminId });
+  const call = async (name: string, args: unknown = {}) => await handleMcpMessage({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name, arguments: args } }, ctx()) as { result: { content: Array<{ text: string }>; isError: boolean } };
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- tool outputs are checked by value in each test
+  const output = async (name: string, args: unknown = {}) => { const r = await call(name, args); if (r.result.isError) throw new Error(r.result.content[0]!.text); return JSON.parse(r.result.content[0]!.text) as Record<string, any>; };
+  const refusal = async (name: string, args: unknown) => { const r = await call(name, args); expect(r.result.isError).toBe(true); return r.result.content[0]!.text; };
 
   function seed() {
     const farm = Number(db.prepare("INSERT INTO farms(name,contact_person,phone,address) VALUES(?,?,?,?)").run("משק כהן", "איש", "0500000003", "כתובת").lastInsertRowid);
@@ -119,46 +129,115 @@ describe("שרת MCP לקריאה בלבד", () => {
     db.prepare("INSERT INTO users(name,email,phone,role,password_hash,active,signup_pending) VALUES(?,?,?,?,?,?,?)").run("חדש", "new@example.com", "0500000009", "PICKER", "h", 0, 1);
   }
 
-  it("מצהיר על גרסת פרוטוקול נתמכת ועל כלים בלבד; התראות אינן מקבלות תשובה", () => {
-    const init = handleMcpMessage({ jsonrpc: "2.0", id: 0, method: "initialize", params: { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "t", version: "1" } } }, ctx()) as { result: { protocolVersion: string; capabilities: Record<string, unknown> } };
+  it("מצהיר על גרסת פרוטוקול נתמכת ועל כלים בלבד; התראות אינן מקבלות תשובה", async () => {
+    const init = await handleMcpMessage({ jsonrpc: "2.0", id: 0, method: "initialize", params: { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "t", version: "1" } } }, ctx()) as { result: { protocolVersion: string; capabilities: Record<string, unknown> } };
     expect(init.result.protocolVersion).toBe("2025-06-18");
     expect(Object.keys(init.result.capabilities)).toEqual(["tools"]);
-    expect(handleMcpMessage({ jsonrpc: "2.0", method: "notifications/initialized" }, ctx())).toBeUndefined();
-    expect(handleMcpMessage({ jsonrpc: "2.0", id: 2, method: "resources/list" }, ctx())).toMatchObject({ error: { code: -32601 } });
+    expect(await handleMcpMessage({ jsonrpc: "2.0", method: "notifications/initialized" }, ctx())).toBeUndefined();
+    expect(await handleMcpMessage({ jsonrpc: "2.0", id: 2, method: "resources/list" }, ctx())).toMatchObject({ error: { code: -32601 } });
   });
 
-  it("כל הכלים מסומנים לקריאה בלבד", () => {
+  it("כלי קריאה מסומנים לקריאה בלבד; כלי כתיבה רק מוסיפים ומעדכנים, ואף כלי אינו הרסני", () => {
     const tools = listTools();
-    expect(tools.length).toBeGreaterThanOrEqual(9);
-    for (const tool of tools) expect(tool.annotations).toMatchObject({ readOnlyHint: true, destructiveHint: false });
+    for (const tool of tools) {
+      expect(tool.annotations.destructiveHint).toBe(false);
+      expect(tool.name).not.toMatch(/delete|remove|archive|cancel|publish/);
+      if (tool.annotations.readOnlyHint) expect(tool.name).toMatch(/^(get|list)_/);
+      else expect(tool.name).toMatch(/^(create|update)_/);
+    }
+    expect(tools.filter(t => !t.annotations.readOnlyHint).map(t => t.name).sort()).toEqual(
+      ["create_expense", "create_farm", "create_plantation_field", "create_shift", "create_vehicle", "create_worker", "update_expense", "update_farm", "update_plantation_field", "update_shift", "update_vehicle", "update_worker"]
+    );
   });
 
-  it("כל כלי רץ גם על מסד ריק", () => {
-    for (const tool of listTools()) expect(call(tool.name).result.isError).toBe(false);
+  it("כל כלי קריאה רץ גם על מסד ריק", async () => {
+    for (const tool of listTools().filter(t => t.annotations.readOnlyHint)) expect((await call(tool.name)).result.isError).toBe(false);
   });
 
-  it("מחזיר נתונים אמיתיים, בלי פרטי בנק או תעודת זהות", () => {
+  it("מחזיר נתונים אמיתיים, בלי פרטי בנק או תעודת זהות", async () => {
     seed();
-    const pl = output("get_profit_and_loss", { view: "month", year: 2026, month: 8 });
+    const pl = await output("get_profit_and_loss", { view: "month", year: 2026, month: 8 });
     expect(pl.revenue).toBe(1200);
-    const income = output("list_income", { view: "month", year: 2026, month: 8 });
+    const income = await output("list_income", { view: "month", year: 2026, month: 8 });
     expect(income.total).toBe(1200);
-    const expenses = output("list_expenses", { view: "custom", from: "2026-08-01", to: "2026-08-31" });
+    const expenses = await output("list_expenses", { view: "custom", from: "2026-08-01", to: "2026-08-31" });
     expect(expenses).toMatchObject({ count: 1, totalBeforeVat: 200 });
-    const shifts = output("list_shifts", { from: "2026-08-01", to: "2026-08-31" }) as { shifts: Array<{ pickers: string[]; goals: unknown[] }> };
-    expect(shifts.shifts[0]).toMatchObject({ pickers: ["קוטף"], goals: [{ unit: "DOLAV", goal: 10, actual: 12 }] });
-    expect(output("list_pending_signups")).toMatchObject({ signups: [{ name: "חדש", emailVerified: false }] });
-    const overview = output("get_overview");
+    const shifts = await output("list_shifts", { from: "2026-08-01", to: "2026-08-31" });
+    expect(shifts.shifts[0]).toMatchObject({ pickers: ["קוטף"], pickerIds: [pickerId], goals: [{ unit: "DOLAV", goal: 10, actual: 12 }] });
+    expect(await output("list_pending_signups")).toMatchObject({ signups: [{ name: "חדש", emailVerified: false }] });
+    const overview = await output("get_overview");
     expect(overview).toMatchObject({ pendingSignups: 1, activeWorkers: 1 });
-    const workers = JSON.stringify(output("list_workers", { include_inactive: true }));
+    const workers = JSON.stringify(await output("list_workers", { include_inactive: true }));
     expect(workers).toContain("קוטף");
     expect(workers).not.toContain("123456789");
     expect(workers).not.toContain("998877");
   });
 
-  it("קלט שגוי מוחזר כשגיאת כלי; כלי לא קיים כשגיאת פרוטוקול", () => {
-    expect(call("list_shifts", { from: "yesterday" }).result.isError).toBe(true);
-    expect(call("list_workers", { drop: true }).result.isError).toBe(true);
-    expect(handleMcpMessage({ jsonrpc: "2.0", id: 3, method: "tools/call", params: { name: "delete_everything" } }, ctx())).toMatchObject({ error: { code: -32602 } });
+  it("קלט שגוי מוחזר כשגיאת כלי; כלי לא קיים כשגיאת פרוטוקול", async () => {
+    expect((await call("list_shifts", { from: "yesterday" })).result.isError).toBe(true);
+    expect((await call("list_workers", { drop: true })).result.isError).toBe(true);
+    expect(await handleMcpMessage({ jsonrpc: "2.0", id: 3, method: "tools/call", params: { name: "delete_everything" } }, ctx())).toMatchObject({ error: { code: -32602 } });
+  });
+
+  const audits = (entity: string) => db.prepare("SELECT action,actor_id actorId,entity_id entityId FROM audit_events WHERE entity_type=? ORDER BY id").all(entity);
+
+  it("מוסיף ומעדכן חקלאי, חלקה ורכב; עדכון משנה רק את השדות שנשלחו ונרשם ביומן בשם המנהל", async () => {
+    const { farmId } = await output("create_farm", { name: "משק לוי", contact_person: "רון", phone: "0501111111", address: "מושב" });
+    await output("update_farm", { farm_id: farmId, phone: "0502222222" });
+    expect(db.prepare("SELECT name,phone,address FROM farms WHERE id=?").get(farmId)).toEqual({ name: "משק לוי", phone: "0502222222", address: "מושב" });
+    expect(audits("FARM")).toEqual([{ action: "CREATE", actorId: adminId, entityId: farmId }, { action: "UPDATE", actorId: adminId, entityId: farmId }]);
+
+    const { fieldId } = await output("create_plantation_field", { farm_id: farmId, name: "חלקה 1", fruit_type: "תות", fruit_subtype: "מלבינה", company_rates: [{ unit: "DOLAV", rate_nis: 90 }] });
+    await output("update_plantation_field", { field_id: fieldId, name: "חלקה א" });
+    expect(db.prepare("SELECT name,fruit_type FROM plantation_fields WHERE id=?").get(fieldId)).toEqual({ name: "חלקה א", fruit_type: "תות" });
+    expect(db.prepare("SELECT unit,rate_nis FROM field_company_rates WHERE field_id=?").all(fieldId)).toEqual([{ unit: "DOLAV", rate_nis: 90 }]);
+
+    const { vehicleId } = await output("create_vehicle", { number: "12-345-67", name: "טרנזיט" });
+    await output("update_vehicle", { vehicle_id: vehicleId, fuel_consumption: 9 });
+    expect(db.prepare("SELECT number,fuel_consumption FROM vehicles WHERE id=?").get(vehicleId)).toEqual({ number: "12-345-67", fuel_consumption: 9 });
+
+    const resources = await output("list_resources");
+    expect(resources.farms[0]).toMatchObject({ id: farmId, fields: [{ id: fieldId, companyRates: [{ unit: "DOLAV", rateNis: 90 }] }] });
+    expect(resources.vehicles).toMatchObject([{ id: vehicleId }]);
+  });
+
+  it("מוסיף ומעדכן קוטף בלי להחזיר סיסמה או תעודת זהות", async () => {
+    const created = await output("create_worker", { name: "דנה", email: "Dana@Example.com", phone: "0503333333", national_id: "000000018" });
+    expect(JSON.stringify(created)).not.toMatch(/password|000000018/i);
+    await output("update_worker", { worker_id: created.workerId, phone: "0504444444" });
+    expect(db.prepare("SELECT email,phone,national_id,role,must_change_password FROM users WHERE id=?").get(created.workerId))
+      .toEqual({ email: "dana@example.com", phone: "0504444444", national_id: "000000018", role: "PICKER", must_change_password: 1 });
+    expect(await refusal("create_worker", { name: "כפול", email: "dana@example.com", phone: "1", national_id: "000000026" })).toContain("כבר קיימים");
+    // Admin accounts aren't editable from the connector.
+    expect(await refusal("update_worker", { worker_id: adminId, name: "x" })).toContain("לא נמצא");
+  });
+
+  it("יוצר משמרת כטיוטה ומעדכן אותה; עדכון יעדים שומר את התוצאה שכבר נרשמה", async () => {
+    const farm = Number(db.prepare("INSERT INTO farms(name,contact_person,phone,address) VALUES(?,?,?,?)").run("משק", "א", "1", "כ").lastInsertRowid);
+    const field = Number(db.prepare("INSERT INTO plantation_fields(farm_id,fruit_type,fruit_subtype,name) VALUES(?,?,?,?)").run(farm, "תות", "ז", "ח").lastInsertRowid);
+    const created = await output("create_shift", { date: "2026-08-01", start_time: "06:00", end_time: "12:00", plantation_field_id: field, picker_ids: [pickerId], leader_id: pickerId, goals: [{ unit: "DOLAV", goal: 10, actual: 8 }] });
+    expect(created).toMatchObject({ status: "DRAFT" });
+    expect(db.prepare("SELECT status,leader_id FROM shifts WHERE id=?").get(created.shiftId)).toEqual({ status: "DRAFT", leader_id: pickerId });
+    await output("update_shift", { shift_id: created.shiftId, end_time: "13:00", goals: [{ unit: "DOLAV", goal: 12 }, { unit: "KG", goal: 5 }] });
+    expect(db.prepare("SELECT start_time,end_time,leader_id FROM shifts WHERE id=?").get(created.shiftId)).toEqual({ start_time: "06:00", end_time: "13:00", leader_id: pickerId });
+    expect(db.prepare("SELECT unit,goal,actual FROM shift_goals WHERE shift_id=? ORDER BY id").all(created.shiftId)).toEqual([{ unit: "DOLAV", goal: 12, actual: 8 }, { unit: "KG", goal: 5, actual: null }]);
+    const multi = await output("create_shift", { dates: ["2026-07-01", "2026-07-02"], start_time: "06:00", end_time: "12:00", plantation_field_id: field, goals: [{ unit: "KG", goal: 1 }] });
+    expect(multi.shiftIds).toHaveLength(2);
+    expect(await refusal("create_shift", { date: "2026-07-03", start_time: "06:00", end_time: "12:00", plantation_field_id: field, picker_ids: [], leader_id: pickerId, goals: [{ unit: "KG", goal: 1 }] })).toContain("המוביל");
+  });
+
+  it("מוסיף ומעדכן הוצאה; עדכון שומר שדות שלא נשלחו", async () => {
+    const { expenseId } = await output("create_expense", { invoice_date: "2026-08-03", supplier_name: "ספק", amount_before_vat: 100, pl_section: "ADMIN" });
+    await output("update_expense", { expense_id: expenseId, amount_before_vat: 150 });
+    expect(db.prepare("SELECT supplier_name,amount_before_vat,pl_section,tax_year,source FROM expenses WHERE id=?").get(expenseId))
+      .toEqual({ supplier_name: "ספק", amount_before_vat: 150, pl_section: "ADMIN", tax_year: 2026, source: "MANUAL" });
+    expect(await refusal("update_expense", { expense_id: expenseId, pl_section: "NOPE" })).toBeTruthy();
+    expect(await refusal("update_expense", { expense_id: 999, supplier_name: "x" })).toContain("לא נמצא");
+  });
+
+  it("כתיבה נדחית אם מי שאישר את המחבר כבר אינו מנהל פעיל", async () => {
+    db.prepare("UPDATE users SET active=0 WHERE id=?").run(adminId);
+    expect(await refusal("create_vehicle", { number: "1", name: "x" })).toContain("אין הרשאה");
+    expect(db.prepare("SELECT COUNT(*) n FROM vehicles").get()).toEqual({ n: 0 });
   });
 });
