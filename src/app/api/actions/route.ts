@@ -47,7 +47,7 @@ function destination(action:string,form:FormData):string {
   if(action.startsWith("vehicle"))return "/admin/transport?saved=1";
   if(action.startsWith("village"))return "/admin/villages?saved=1";
   if(action==="bookingAlerts")return "/account?bookingAlertsSaved=1";
-  if(action==="adminNotificationEmails")return "/account?adminEmailsSaved=1";
+  if(action==="adminNotificationEmails")return "/admin/settings?tab=general&adminEmailsSaved=1";
   if(action.startsWith("booking"))return "/admin/bookings?saved=1";
   if(action.startsWith("farm")||action==="setFarmStatus"||action.startsWith("plantationField"))return "/admin/resources?saved=1";
   if(action==="quantities")return `/admin/shifts?saved=1&shift=${Number(form.get("shiftId"))||""}`;
