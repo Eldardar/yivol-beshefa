@@ -40,20 +40,19 @@ function shiftEarnings(row: EmployeeShiftRow, unitRatesByField: UnitRatesByField
   return rated ? total : null;
 }
 
-function workerShiftsSheet(shifts: EmployeeShiftRow[], unitRatesByField: UnitRatesByField, totalEarnings: number): XlsxSheet {
+function workerShiftsSheet(shifts: EmployeeShiftRow[], unitRatesByField: UnitRatesByField): XlsxSheet {
   const units = unitsPresent(shifts.map(row => row.quantities));
+  const { lines, totals } = workerShiftLines(shifts, unitRatesByField);
   return {
     name: "משמרות",
-    header: ["תאריך", "חקלאי", "גידול", "מוביל משמרת", "התחלה מתוכננת", "סיום מתוכנן", "התחלה בפועל", "סיום בפועל", ...units.map(u => `כמות (${UNIT_LABEL[u]})`), "הכנסה"],
-    rows: shifts.map(row => {
-      const earnings = shiftEarnings(row, unitRatesByField);
-      return [
-        { date: row.date }, row.farm, row.fruit_type, row.leader, row.start_time, row.end_time, row.actual_start, row.actual_end,
-        ...units.map(u => row.quantities.find(q => q.unit === u)?.quantity),
-        earnings != null ? { money: earnings } : null
-      ];
-    }),
-    footer: ["סה\"כ הכנסה", ...Array<null>(7 + units.length).fill(null), { money: totalEarnings }]
+    header: ["תאריך", "חקלאי", "גידול", "התחלה מתוכננת", "סיום מתוכנן", "התחלה בפועל", "סיום בפועל", ...units.map(u => `כמות (${UNIT_LABEL[u]})`), "הכנסה", "הכנסה לשעה"],
+    rows: lines.map(({ row, earnings, hours }) => [
+      { date: row.date }, row.farm, row.fruit_type, row.start_time, row.end_time, row.actual_start, row.actual_end,
+      ...units.map(u => row.quantities.find(q => q.unit === u)?.quantity),
+      earnings != null ? { money: earnings } : null,
+      earnings != null && hours != null ? hourlyAverage(earnings, hours) : null
+    ]),
+    footer: ["סה\"כ הכנסה", ...Array<null>(6 + units.length).fill(null), { money: totals.earnings }, hourlyAverage(totals.earnings, totals.hours)]
   };
 }
 
@@ -195,7 +194,7 @@ export function EmployeePerformanceReport({
   const allShifts = selected ? shiftsByWorker[selected.id] ?? [] : [];
   const { start: monthStart, end: monthEnd } = useMemo(() => monthRange(viewYear, viewMonth), [viewYear, viewMonth]);
   const shifts = allShifts.filter(row => row.date >= monthStart && row.date < monthEnd);
-  const totalEarnings = shifts.reduce((sum, row) => sum + (shiftEarnings(row, unitRatesByField) ?? 0), 0);
+  const { lines: shiftLines, totals: monthTotals } = workerShiftLines(shifts, unitRatesByField);
   const inPeriod = (row: EmployeeShiftRow) => (!periodRange.start || row.date >= periodRange.start) && (!periodRange.end || row.date < periodRange.end);
   const allWorkersPeriodShifts = selected
     ? []
@@ -249,7 +248,7 @@ export function EmployeePerformanceReport({
       {selected && shifts.length > 0 && (
         <ExportExcelButton
           fileName={`${selected.name} - ${monthLabel}`}
-          sheets={() => [workerShiftsSheet(shifts, unitRatesByField, totalEarnings)]}
+          sheets={() => [workerShiftsSheet(shifts, unitRatesByField)]}
         />
       )}
 
@@ -340,16 +339,14 @@ export function EmployeePerformanceReport({
         <div className="table-wrap card">
           <table className="table">
             <thead>
-              <tr><th>תאריך</th><th>חקלאי וגידול</th><th>מוביל משמרת</th><th>שעות מתוכננות</th><th>שעות בפועל</th><th>כמות</th><th>הכנסה</th></tr>
+              <tr><th>תאריך</th><th>חקלאי וגידול</th><th>שעות מתוכננות</th><th>שעות בפועל</th><th>כמות</th><th>הכנסה</th><th>הכנסה לשעה</th></tr>
             </thead>
             <tbody>
-              {shifts.map(row => {
-                const earnings = shiftEarnings(row, unitRatesByField);
+              {shiftLines.map(({ row, earnings, hours }) => {
                 return (
                   <tr key={row.id}>
                     <td>{formatHebrewDate(row.date)}</td>
                     <td>{row.farm} · {row.fruit_type}</td>
-                    <td>{row.leader}</td>
                     <td><span dir="ltr" className="ltr-field">{row.start_time}–{row.end_time}</span></td>
                     <td>
                       {row.actual_start && row.actual_end
@@ -366,14 +363,16 @@ export function EmployeePerformanceReport({
                         ))}
                     </td>
                     <td>{earnings != null ? formatMoney(earnings) : "—"}</td>
+                    <td>{earnings != null && hours ? formatMoney(earnings / hours) : "—"}</td>
                   </tr>
                 );
               })}
             </tbody>
             <tfoot>
               <tr className="totals-row">
-                <td colSpan={6}>סה&quot;כ הכנסה</td>
-                <td>{formatMoney(totalEarnings)}</td>
+                <td colSpan={5}>סה&quot;כ הכנסה</td>
+                <td>{formatMoney(monthTotals.earnings)}</td>
+                <td>{monthTotals.hours > 0 ? formatMoney(monthTotals.earnings / monthTotals.hours) : "—"}</td>
               </tr>
             </tfoot>
           </table>
