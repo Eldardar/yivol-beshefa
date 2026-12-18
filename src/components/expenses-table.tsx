@@ -3,6 +3,7 @@ import { Fragment, useState } from "react";
 import { useRouter } from "next/navigation";
 import { CheckIcon, ChevronDownIcon, EyeIcon, XIcon } from "./icons";
 import { DeleteExpenseButton, EditExpenseButton } from "./expense-actions";
+import { CategoryOptions } from "./expense-categories-context";
 import { formatHebrewDate, formatHebrewDateTime } from "@/lib/dates";
 import { formatMoney } from "@/lib/format";
 import { EDITABLE_FIELDS, EXPENSE_FIELDS, EXPENSE_SOURCE_LABEL, EXPENSE_TIMESTAMPS, expenseOptionLabel, type ExpenseFieldKey, type ExpenseRow } from "@/lib/expenses";
@@ -10,7 +11,7 @@ import { EDITABLE_FIELDS, EXPENSE_FIELDS, EXPENSE_SOURCE_LABEL, EXPENSE_TIMESTAM
 const MONEY_FIELDS = new Set<ExpenseFieldKey>(["amount_before_vat", "vat", "total_ils"]);
 // הקישור והשם של הקובץ מוצגים ככפתור צפייה, לא כטקסט
 const HIDDEN_DETAIL_FIELDS = new Set<ExpenseFieldKey>(["file_link"]);
-const COLUMNS = 11;
+const COLUMNS = 12;
 
 function display(row: ExpenseRow, key: ExpenseFieldKey, kind: string): string {
   const value = row[key];
@@ -144,6 +145,8 @@ function EditableCell({ csrf, row, field, onDone }: { csrf: string; row: Expense
       <div className="cell-editor-row">
         {field.kind === "longtext" ? (
           <textarea {...common} rows={3} maxLength={5000} />
+        ) : field.kind === "category" ? (
+          <select {...common}><CategoryOptions current={row[field.key]} /></select>
         ) : field.kind === "select" ? (
           <select {...common}>
             <option value="">לא נבחר</option>
@@ -225,7 +228,7 @@ function CompactExpensesTable({ csrf, rows }: { csrf: string; rows: ExpenseRow[]
     <div className="table-wrap card">
       <table className="table">
         <thead>
-          <tr><th aria-hidden="true"></th><th>#</th><th>תאריך</th><th>שם הספק</th><th>מהות ההוצאה</th><th>מספר חשבונית</th><th>סכום כולל</th><th>מקור</th><th>קובץ</th><th>הערות לבדיקה</th><th>פעולות</th></tr>
+          <tr><th aria-hidden="true"></th><th>#</th><th>תאריך</th><th>שם הספק</th><th>מהות ההוצאה</th><th>קטגוריה</th><th>מספר חשבונית</th><th>סכום כולל</th><th>מקור</th><th>קובץ</th><th>הערות לבדיקה</th><th>פעולות</th></tr>
         </thead>
         <tbody>
           {rows.length === 0 && (
@@ -245,6 +248,7 @@ function CompactExpensesTable({ csrf, rows }: { csrf: string; rows: ExpenseRow[]
                   <td>{display(row, "invoice_date", "date")}</td>
                   <td>{display(row, "supplier_name", "text")}</td>
                   <td>{display(row, "details", "text")}</td>
+                  <td className={row.category ? undefined : "muted"}>{display(row, "category", "category")}</td>
                   <td>{display(row, "invoice_number", "text")}</td>
                   <td>{display(row, "total_ils", "number")}</td>
                   <td>{EXPENSE_SOURCE_LABEL[row.source]}</td>
@@ -268,7 +272,7 @@ function CompactExpensesTable({ csrf, rows }: { csrf: string; rows: ExpenseRow[]
         </tbody>
         {rows.length > 0 && (
           <tfoot>
-            <tr><td colSpan={6}>סה״כ</td><td>{formatMoney(total)}</td><td colSpan={4} /></tr>
+            <tr><td colSpan={7}>סה״כ</td><td>{formatMoney(total)}</td><td colSpan={4} /></tr>
           </tfoot>
         )}
       </table>

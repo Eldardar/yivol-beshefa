@@ -109,9 +109,9 @@ describe("מחיקת הוצאות", () => {
 
 describe("תקופת תצוגת ההוצאות", () => {
   const today = "2026-10-01";
-  it("ברירת המחדל היא כל הזמנים", () => {
-    expect(resolveExpensePeriod({}, today)).toMatchObject({ view: "all", range: {}, label: "כל הזמנים" });
-    expect(resolveExpensePeriod({ view: "bogus" }, today).view).toBe("all");
+  it("ברירת המחדל היא החודש הנוכחי", () => {
+    expect(resolveExpensePeriod({}, today)).toMatchObject({ view: "month", year: 2026, month: 10, range: { start: "2026-10-01", end: "2026-11-01" } });
+    expect(resolveExpensePeriod({ view: "bogus" }, today).view).toBe("month");
   });
   it("חודשי ושנתי", () => {
     expect(resolveExpensePeriod({ view: "month", y: "2026", m: "12" }, today)).toMatchObject({ range: { start: "2026-12-01", end: "2027-01-01" }, label: "דצמבר 2026", fileLabel: "12-2026" });
@@ -120,5 +120,34 @@ describe("תקופת תצוגת ההוצאות", () => {
   it("טווח מותאם כולל את יום הסיום, מחליף סדר הפוך ומתעלם מתאריכים לא תקינים", () => {
     expect(resolveExpensePeriod({ view: "custom", from: "2026-02-28", to: "2026-01-15" }, today)).toMatchObject({ from: "2026-01-15", to: "2026-02-28", range: { start: "2026-01-15", end: "2026-03-01" }, label: "15-01-2026 עד 28-02-2026" });
     expect(resolveExpensePeriod({ view: "custom", from: "2026-02-30", to: "x" }, today)).toMatchObject({ from: "2026-10-01", to: "2026-10-01" });
+  });
+});
+
+describe("קטגוריות הוצאה", () => {
+  it("מגיעות עם רשימת ברירת המחדל, ומנהל מוסיף ומוחק", async () => {
+    const { ExpenseCategoryService } = await import("@/lib/services/expense-categories");
+    const categories = new ExpenseCategoryService(db);
+    expect(categories.names()).toContain("עמלות אשראי");
+    expect(categories.names()).toHaveLength(23);
+    const id = categories.add(admin, "  הסעות   עובדים ");
+    expect(categories.names()).toContain("הסעות עובדים");
+    expect(() => categories.add(admin, "הסעות עובדים")).toThrow("כבר קיימת");
+    expect(() => categories.add(admin, " ")).toThrow();
+    categories.remove(admin, id);
+    expect(categories.names()).not.toContain("הסעות עובדים");
+  });
+
+  it("הוצאה מקבלת רק קטגוריה מהרשימה, וקטגוריה שנמחקה נשמרת בהוצאה שכבר סווגה בה", async () => {
+    const { ExpenseCategoryService } = await import("@/lib/services/expense-categories");
+    const categories = new ExpenseCategoryService(db);
+    const service = new ExpenseService(db, dir);
+    expect(() => service.create(admin, "MANUAL", { invoice_date: "2026-08-01", category: "לא קיימת" })).toThrow("ברשימת הקטגוריות");
+    const catId = categories.add(admin, "הסעות עובדים");
+    const id = service.create(admin, "MANUAL", { invoice_date: "2026-08-01", category: "הסעות עובדים" });
+    expect(categories.list().find(c => c.id === catId)?.usage).toBe(1);
+    categories.remove(admin, catId);
+    service.update(admin, id, { invoice_date: "2026-08-02", category: "הסעות עובדים" });
+    expect(service.listForMonth(2026, 8)[0]).toMatchObject({ category: "הסעות עובדים", invoice_date: "2026-08-02" });
+    expect(() => service.update(admin, id, { invoice_date: "2026-08-02", category: "לא קיימת" })).toThrow();
   });
 });

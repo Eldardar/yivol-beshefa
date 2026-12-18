@@ -1,7 +1,8 @@
 import { resolvePeriod, type Period, type PeriodQuery } from "@/lib/period";
 
 // הגדרת שדות ההוצאה — מקור יחיד לטופס, לטבלה, לשמירה ולחילוץ האוטומטי
-export type ExpenseFieldKind = "date" | "text" | "longtext" | "number" | "select";
+// category — בחירה מרשימת הקטגוריות שהמנהל עורך ב"הגדרות סביבה" (נשמרת כטקסט)
+export type ExpenseFieldKind = "date" | "text" | "longtext" | "number" | "select" | "category";
 export type ExpenseField = { key: string; label: string; kind: ExpenseFieldKind; options?: Readonly<Record<string, string>> };
 
 // סעיפי דוח רווח והפסד לפי המבנה המקובל בישראל (תקני הוועדה לתקינה חשבונאית, טופס 6111)
@@ -27,6 +28,7 @@ export const EXPENSE_FIELDS = [
   { key: "supplier_name", label: "שם הספק", kind: "text" },
   { key: "invoice_number", label: "מספר חשבונית", kind: "text" },
   { key: "details", label: "פרטים מהות ההוצאה", kind: "longtext" },
+  { key: "category", label: "קטגוריה", kind: "category" },
   { key: "transaction_currency", label: "מטבע עסקה", kind: "text" },
   { key: "exchange_rate", label: "שער המרה לשקל בתאריך החשבונית", kind: "number" },
   { key: "amount_transaction_currency", label: "סכום במטבע עסקה", kind: "number" },
@@ -87,5 +89,5 @@ export const EDITABLE_FIELDS = EXPENSE_FIELDS.filter(field => !PLATFORM_FIELDS.h
 
 // תקופת התצוגה בעמוד ההוצאות — נגזרת מפרמטרי ה-URL
 export function resolveExpensePeriod(query: PeriodQuery, today: string): Period {
-  return resolvePeriod(query, today);
+  return resolvePeriod(query, today, { defaultView: "month" });
 }

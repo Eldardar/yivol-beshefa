@@ -5,6 +5,7 @@ import { db } from "@/lib/server";
 import { AuthService } from "@/lib/services/auth";
 import { ExpenseService } from "@/lib/services/expenses";
 import { requestBodyIssue } from "@/lib/http";
+import { classifyExpenseCategory } from "@/lib/expense-extraction";
 
 export const runtime = "nodejs";
 const noStoreHeaders = { "Cache-Control": "no-store" };
@@ -24,7 +25,12 @@ export async function POST(req: Request) {
     auth.assertCsrf(token, String(body.csrf ?? ""));
     const service = new ExpenseService(database);
     let id: number;
-    if (body.id == null) id = service.create(user.id, "MANUAL", body.values);
+    if (body.id == null) {
+      // הוצאה ידנית בלי קטגוריה מסווגת אוטומטית לפי הספק ומהות ההוצאה
+      const values = { ...(body.values && typeof body.values === "object" ? body.values as Record<string, unknown> : {}) };
+      if (!String(values.category ?? "").trim()) values.category = await classifyExpenseCategory(values, service.categoryNames());
+      id = service.create(user.id, "MANUAL", values);
+    }
     else {
       id = z.coerce.number().int().positive().parse(body.id);
       service.update(user.id, id, body.values);

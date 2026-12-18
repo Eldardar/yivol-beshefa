@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { EDITABLE_FIELDS as FORM_FIELDS, type ExpenseRow } from "@/lib/expenses";
+import { CategoryOptions } from "./expense-categories-context";
 
 // בלי expense — הוספה ידנית; עם expense — עריכה, כשהערכים שכבר נשמרו (למשל מחילוץ חלקי) ממולאים מראש
 export function ExpenseForm({ csrf, expense, onSaved }: { csrf: string; expense?: ExpenseRow; onSaved: (invoiceDate: string | null) => void }) {
@@ -33,6 +34,10 @@ export function ExpenseForm({ csrf, expense, onSaved }: { csrf: string; expense?
               {field.label}
               {field.kind === "longtext" ? (
                 <textarea className="input" name={field.key} maxLength={5000} defaultValue={expense?.[field.key] ?? undefined} />
+              ) : field.kind === "category" ? (
+                <select className="input" name={field.key} defaultValue={expense?.[field.key] ?? ""}>
+                  <CategoryOptions current={expense?.[field.key]} autoHint={!expense} />
+                </select>
               ) : field.kind === "select" ? (
                 <select className="input" name={field.key} defaultValue={expense?.[field.key] ?? ""}>
                   <option value="">לא נבחר</option>

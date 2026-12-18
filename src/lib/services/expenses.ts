@@ -3,6 +3,7 @@ import path from "node:path";
 import { z } from "zod";
 import type { AppDb } from "@/lib/db";
 import { jerusalemDate, monthRange } from "@/lib/dates";
+import { ExpenseCategoryService } from "@/lib/services/expense-categories";
 import { EDITABLE_FIELDS, EXPENSE_FIELDS, EXPENSE_FILE_TYPES, type ExpenseFileType, type ExpenseRow, type ExpenseSource, type ExpenseValues } from "@/lib/expenses";
 
 const dateValue = z.string().trim().regex(/^\d{4}-\d{2}-\d{2}$/, "תאריך אינו תקין");
@@ -42,6 +43,7 @@ export class ExpenseService {
 
   create(actorId: number, source: ExpenseSource, input: unknown, file?: ExpenseFile, options: { extractionFailed?: boolean } = {}): number {
     const values = valuesSchema.parse(input ?? {});
+    this.assertCategory(values.category);
     if (values.invoice_date && values.tax_year == null) values.tax_year = Number(values.invoice_date.toString().slice(0, 4));
     values.processing_date = jerusalemDate();
 
@@ -67,6 +69,9 @@ export class ExpenseService {
   // עדכון ידני (למשל השלמת הוצאה שהחילוץ שלה נכשל) — מסיר את סימון הכישלון
   update(actorId: number, id: number, input: unknown): void {
     const values = valuesSchema.parse(input ?? {});
+    const current = this.db.prepare("SELECT category FROM expenses WHERE id=?").get(id) as { category: string | null } | undefined;
+    if (!current) throw new Error("ההוצאה לא נמצאה");
+    this.assertCategory(values.category, current.category);
     if (values.invoice_date && values.tax_year == null) values.tax_year = Number(values.invoice_date.toString().slice(0, 4));
     const keys = EDITABLE_FIELDS.map(field => field.key);
     this.db.transaction(() => {
@@ -76,6 +81,16 @@ export class ExpenseService {
       if (result.changes !== 1) throw new Error("ההוצאה לא נמצאה");
       this.db.prepare("INSERT INTO audit_events(actor_id,action,entity_type,entity_id) VALUES(?,?,?,?)").run(actorId, "UPDATE", "EXPENSE", id);
     })();
+  }
+
+  categoryNames(): string[] {
+    return new ExpenseCategoryService(this.db).names();
+  }
+
+  // קטגוריה חייבת להיות ברשימה; קטגוריה שכבר נמחקה מהרשימה נשארת תקינה בהוצאה שכבר סווגה בה
+  private assertCategory(value: string | number | null | undefined, current: string | null = null): void {
+    if (value == null || value === current) return;
+    if (!this.categoryNames().includes(String(value))) throw new Error("הקטגוריה אינה ברשימת הקטגוריות");
   }
 
   // מחיקה לצמיתות, כולל קובץ המקור מהדיסק

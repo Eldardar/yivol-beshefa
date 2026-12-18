@@ -9,7 +9,7 @@ import { SiteInquiryService } from "@/lib/services/site-inquiries";
 import { UserAvatar } from "./user-avatar";
 import { BrandLockup } from "./brand-logo";
 import { SidebarNavLinks, BottomNavLinks } from "./nav-links";
-import { BellIcon, LogOutIcon } from "./icons";
+import { BellIcon, LogOutIcon, SettingsIcon } from "./icons";
 import { cookies } from "next/headers";
 import { MOVED_COOKIE, canonicalOrigin } from "@/lib/domain-move";
 import { MovedBanner } from "./moved-banner";
@@ -22,6 +22,11 @@ function TopBar({ user, avatarVersion, csrf, hasUnread, notificationsHref }: { u
           <BrandLockup size="sm" showName={false} />
         </Link>
         <div className="nav-actions">
+          {user.role === "ADMIN" && (
+            <Link href="/admin/settings" className="nav-icon" aria-label="הגדרות סביבה" title="הגדרות סביבה">
+              <SettingsIcon size={20} />
+            </Link>
+          )}
           <Link href="/account" className="nav-icon" aria-label="החשבון שלי" title="החשבון שלי">
             <UserAvatar userId={user.id} name={user.name} avatarVersion={avatarVersion} size="sm" />
           </Link>
@@ -51,6 +56,12 @@ function Sidebar({ user, avatarVersion, csrf, hasUnread, notificationsHref, badg
               {hasUnread && <span className="notif-dot" aria-hidden="true" />}
             </span>
             <span>התראות</span>
+          </Link>
+        )}
+        {user.role === "ADMIN" && (
+          <Link href="/admin/settings" className="sidebar-nav-link">
+            <SettingsIcon size={22} />
+            <span>הגדרות סביבה</span>
           </Link>
         )}
         <Link href="/account" className="sidebar-nav-link">

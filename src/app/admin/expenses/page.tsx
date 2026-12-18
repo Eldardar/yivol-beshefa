@@ -8,6 +8,7 @@ import { csrfValue, db, requireAdmin } from "@/lib/server";
 import { jerusalemDate } from "@/lib/dates";
 import { resolveExpensePeriod } from "@/lib/expenses";
 import { ExpenseService } from "@/lib/services/expenses";
+import { ExpenseCategoriesProvider } from "@/components/expense-categories-context";
 
 export const dynamic = "force-dynamic";
 
@@ -26,6 +27,7 @@ export default async function Expenses({ searchParams }: { searchParams: Promise
 
   return (
     <AppShell user={user}>
+      <ExpenseCategoriesProvider categories={service.categoryNames()}>
       <h1>הוצאות</h1>
       {saved > 0 && <p className="alert" role="status">{saved === 1 ? "ההוצאה נשמרה" : `נשמרו ${saved} הוצאות`}</p>}
       {failedNow > 0 && failed.length > 0 && <p className="alert">{failedNow === 1 ? "קובץ אחד לא חולץ במלואו ועבר" : `${failedNow} קבצים לא חולצו במלואם ועברו`} ל״נכשלו בחילוץ״ להשלמה ידנית</p>}
@@ -39,6 +41,7 @@ export default async function Expenses({ searchParams }: { searchParams: Promise
         </div>
       </div>
       <ExpensesTable csrf={csrf} rows={rows} />
+      </ExpenseCategoriesProvider>
     </AppShell>
   );
 }
