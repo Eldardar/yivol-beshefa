@@ -22,3 +22,10 @@
 - אין לדחוף ישירות ל-`production`; הענף מתקדם רק דרך `.github/workflows/promote.yml`.
 - מיגרציות רצות על נתוני האתר החי רק בעת ההעלאה. הן אינן הפיכות, ולכן חזרה לגרסה קודמת ב-Railway אינה מבטלת אותן.
 - אין להעתיק מפתחות או נתונים מהאתר החי לסביבת הבדיקות.
+
+### יצירת מנהל ראשון בסביבת הבדיקות
+החליפו את הפרטים (ללא רווחים או תווים מיוחדים) והשתמשו בסיסמה שאינה בשימוש באתר החי:
+
+```bash
+railway ssh -e staging -s app -- env SEED_ADMIN_NAME=שם SEED_ADMIN_EMAIL=name@example.com SEED_ADMIN_PHONE=0500000000 SEED_ADMIN_PASSWORD=סיסמה npm run seed
+```
