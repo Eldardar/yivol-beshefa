@@ -1,0 +1,50 @@
+# The "deploy to production" button (docs/STAGING.md).
+# Railway deploys the main branch to staging and the production branch to the live site. This moves production
+# forward to the exact version that is running on staging now, so nothing unchecked goes live.
+name: העלאה לאתר החי
+on: workflow_dispatch
+permissions:
+  contents: write
+concurrency:
+  group: promote
+  cancel-in-progress: false
+env:
+  STAGING_URL: https://app-staging-97feb568.up.railway.app
+  LIVE_URL: https://app.yevul-beshefa.com
+jobs:
+  promote:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: בדיקת הגרסה שבסביבת הבדיקות
+        id: staging
+        run: |
+          sha=$(curl -fsS --retry 5 --retry-all-errors "$STAGING_URL/api/version" | jq -r .id)
+          if ! [[ "$sha" =~ ^[0-9a-f]{40}$ ]]; then echo "::error::סביבת הבדיקות לא החזירה גרסה תקינה"; exit 1; fi
+          if ! git merge-base --is-ancestor "$sha" origin/main; then echo "::error::הגרסה שבסביבת הבדיקות אינה חלק מ-main"; exit 1; fi
+          if [ "$sha" != "$(git rev-parse origin/main)" ]; then
+            echo "::error::סביבת הבדיקות עדיין לא מציגה את השינוי האחרון. המתינו כמה דקות, בדקו שוב ונסו שנית. אם זה נמשך, הפריסה לסביבת הבדיקות נכשלה."
+            exit 1
+          fi
+          if ! git merge-base --is-ancestor origin/production "$sha"; then echo "::error::באתר החי יש שינויים שאינם ב-main. נדרשת עזרה טכנית."; exit 1; fi
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          { echo "### השינויים שעולים לאתר החי"; echo; git log --no-merges --format='- %s' "origin/production..$sha"; } >> "$GITHUB_STEP_SUMMARY"
+      - name: העלאה לאתר החי
+        env:
+          SHA: ${{ steps.staging.outputs.sha }}
+        run: git push origin "$SHA:refs/heads/production"
+      - name: המתנה עד שהאתר החי מתעדכן
+        env:
+          SHA: ${{ steps.staging.outputs.sha }}
+        run: |
+          for _ in $(seq 1 80); do
+            live=$(curl -fsS --max-time 10 "$LIVE_URL/api/version" | jq -r .id || true)
+            if [ "$live" = "$SHA" ]; then echo "✅ האתר החי מעודכן." | tee -a "$GITHUB_STEP_SUMMARY"; exit 0; fi
+            sleep 15
+          done
+          echo "::error::האתר החי לא התעדכן תוך 20 דקות. הגרסה הקודמת כנראה עדיין פעילה; בדקו את הפריסה ב-Railway."
+          exit 1

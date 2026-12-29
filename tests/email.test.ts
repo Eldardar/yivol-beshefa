@@ -7,7 +7,7 @@ vi.mock("nodemailer", () => ({ default: { createTransport: () => ({ sendMail }) 
 const { sendEmail, sendPasswordResetEmail } = await import("@/lib/email");
 
 const message = { to: "a@example.test", subject: "s", text: "t", html: "<p>h</p>" };
-const ENV_KEYS = ["RESEND_API_KEY", "EMAIL_FROM", "SMTP_FROM", "SMTP_HOST"] as const;
+const ENV_KEYS = ["RAILWAY_ENVIRONMENT_NAME", "RESEND_API_KEY", "EMAIL_FROM", "SMTP_FROM", "SMTP_HOST"] as const;
 
 describe("email", () => {
   const saved: Record<string, string | undefined> = {};
@@ -33,6 +33,17 @@ describe("email", () => {
     expect(url).toBe("https://api.resend.com/emails");
     expect(init.headers.Authorization).toBe("Bearer re_test");
     expect(JSON.parse(init.body)).toEqual({ from: "Yivol <no-reply@yivol.test>", to: ["a@example.test"], subject: "s", text: "t", html: "<p>h</p>" });
+    expect(sendMail).not.toHaveBeenCalled();
+  });
+
+  it("never sends from the staging environment, even with keys configured", async () => {
+    process.env.RAILWAY_ENVIRONMENT_NAME = "staging";
+    process.env.RESEND_API_KEY = "re_test";
+    process.env.SMTP_HOST = "smtp.example.test";
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    await expect(sendEmail(message)).resolves.toBe(false);
+    expect(fetchMock).not.toHaveBeenCalled();
     expect(sendMail).not.toHaveBeenCalled();
   });
 

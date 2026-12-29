@@ -1833,3 +1833,7 @@ button.bottom-nav-link { border: 0; background: transparent; }
 /* A label with its input and a short explanation under it */
 .field-stack { display: grid; gap: var(--space-1); }
 .field-hint { font-weight: 400; font-size: 0.8125rem; line-height: 1.45; }
+
+/* Staging only (src/lib/staging.ts): tells testers this is not the live site, without blocking what is under it */
+.staging-badge { position: fixed; top: 0; left: 50%; transform: translateX(-50%); z-index: calc(var(--z-modal) + 1); padding: 0.125rem 0.75rem; border-radius: 0 0 8px 8px; background: #b45309; color: #fff; font-size: 0.75rem; font-weight: 700; pointer-events: none; }
+@media print { .staging-badge { display: none; } }

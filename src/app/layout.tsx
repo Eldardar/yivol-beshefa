@@ -4,6 +4,7 @@ import "./globals.css";
 import { cookies } from "next/headers";
 import { currentUser } from "@/lib/server";
 import { THEME_COOKIE, THEME_SCRIPT, parseThemePreference } from "@/lib/sun-theme";
+import { isStaging } from "@/lib/staging";
 import { Toaster } from "@/components/toaster";
 import { VersionCheck } from "@/components/version-check";
 import { KeepScroll } from "@/components/keep-scroll";
@@ -32,6 +33,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       </head>
       <body>
+        {isStaging() && <div className="staging-badge" role="note">סביבת בדיקות</div>}
         {children}
         <Toaster />
         <VersionCheck />

@@ -1,5 +1,6 @@
 import "server-only";
 import nodemailer from "nodemailer";
+import { isStaging } from "./staging";
 
 const RESEND_ENDPOINT = "https://api.resend.com/emails";
 const DEFAULT_FROM = "יבול בשפע <no-reply@example.com>";
@@ -45,6 +46,8 @@ async function sendViaResend(apiKey: string, message: Message): Promise<void> {
 
 /** Sends via Resend when RESEND_API_KEY is set, else SMTP when SMTP_HOST is set, else logs (dev). Returns false when nothing was sent. */
 export async function sendEmail(message: Message): Promise<boolean> {
+  // Staging never writes to real people, even if someone copies production's keys there.
+  if (isStaging()) return false;
   const resendKey = process.env.RESEND_API_KEY;
   if (resendKey) {
     await sendViaResend(resendKey, message);
