@@ -26,6 +26,14 @@ describe("כפרים", () => {
     expect(db.prepare("SELECT action FROM audit_events WHERE entity_type='VILLAGE' AND entity_id=?").get(id)).toEqual({ action: "CREATE" });
   });
 
+  it("מספר יחידות שאינו שלם נדחה עם הודעה ברורה בעברית", () => {
+    const x = setup();
+    const save = (extra: object) => () => new VillageService(db).save(x.admin, null, { ...base, sleepingOptions: [{ name: "אוהל", description: "", costPerDay: "50", ...extra }] });
+    expect(save({ guestUnits: "1.5" })).toThrow("מספר היחידות חייב להיות מספר שלם");
+    expect(save({ guestMaxPeople: "2.5" })).toThrow("מספר האורחים ליחידה חייב להיות מספר שלם");
+    expect(save({ guestUnits: "", guestMaxPeople: "" })).not.toThrow();
+  });
+
   it("עדכון מסנכרן אפשרויות לינה: מעדכן, מוסיף ומסיר", () => {
     const x = setup();
     const service = new VillageService(db);

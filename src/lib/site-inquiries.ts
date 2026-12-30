@@ -35,7 +35,7 @@ const farmerSchema = z.object({
 
 const contactSchema = z.object({
   kind: z.literal("contact"), name, email, phone: optionalPhone.default(""), consent,
-  topic: z.enum(TOPICS, { errorMap: () => ({ message: "topic" }) }),
+  topic: z.enum(TOPICS, { error: "topic" }),
   message: z.string().trim().min(2, "message").max(3000, "tooLong"),
 });
 

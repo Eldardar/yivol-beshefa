@@ -2,7 +2,7 @@ import path from "node:path";
 import { test,expect,type Page,type BrowserContext,type TestInfo } from "@playwright/test";
 import { openDb } from "../../src/lib/db";
 import { AuthService } from "../../src/lib/services/auth";
-import { availabilityWindow } from "../../src/lib/dates";
+import { availabilityWindow,monthGridDates,shiftMonthKey } from "../../src/lib/dates";
 
 const BASE_URL="http://localhost:3100";
 
@@ -120,13 +120,13 @@ test("לוח זמינות: 60 הימים הבאים, נעילת ימים מחו�
   await pickerPage.getByLabel("דוא״ל").fill(email);await pickerPage.getByLabel("סיסמה").fill(replacement);await pickerPage.getByRole("button",{name:"כניסה מאובטחת"}).click();
   await pickerPage.goto("/availability");
 
-  // Every month overlapping the window is rendered at once; days outside it are locked and Saturdays are omitted.
+  // Every month overlapping the window is rendered at once, in whole weeks: neighbouring months' days that share a week
+  // appear too. Days outside the window are locked and Saturdays are omitted.
   const window=availabilityWindow();let monthCount=0,editableExpected=0,lockedExpected=0;
-  const lastDay=new Date(`${window.end}T12:00:00Z`);lastDay.setUTCDate(lastDay.getUTCDate()-1);
-  for(let month=new Date(`${window.start.slice(0,7)}-01T12:00:00Z`);month<=lastDay;month.setUTCMonth(month.getUTCMonth()+1)){
+  for(let month=window.start.slice(0,7);`${month}-01`<window.end;month=shiftMonthKey(month,1)){
    monthCount++;
-   for(const day=new Date(month);day.getUTCMonth()===month.getUTCMonth();day.setUTCDate(day.getUTCDate()+1)){
-    if(day.getUTCDay()===6)continue;const date=day.toISOString().slice(0,10);
+   for(const date of monthGridDates(month)){
+    if(new Date(`${date}T12:00:00Z`).getUTCDay()===6)continue;
     if(date>=window.start&&date<window.end)editableExpected++;else lockedExpected++;
    }
   }

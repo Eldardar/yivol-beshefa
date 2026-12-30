@@ -91,7 +91,7 @@ export const bookingRequestSchema = z.object({
   email: z.string().trim().max(200, "tooLong").email("email"),
   phone: z.string().trim().regex(/^\+?[0-9\s\-()]{7,20}$/, "phone"),
   notes: z.string().trim().max(2000, "tooLong").default(""),
-  consent: z.literal(true, { errorMap: () => ({ message: "consent" }) }),
+  consent: z.literal(true, { error: "consent" }),
 }).strict();
 export type BookingRequest = z.infer<typeof bookingRequestSchema>;
 export type BookingErrorKey = "option" | "dates" | "guests" | "name" | "email" | "phone" | "tooLong" | "consent";
